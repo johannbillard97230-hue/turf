@@ -409,11 +409,20 @@ TM.App = (() => {
   }
 
   function renduSorties(p) {
-    if (!p.fiche || !p.fiche.sorties.length) return afficheND();
-    return p.fiche.sorties.map(s => {
+    // Sorties construites sur la musique de la fiche, enrichies par le
+    // tableau des performances (voir sources.js) — date/lieu absents
+    // sont affichés N/D, jamais devinés.
+    const sorties = p.fiche && p.fiche.sortiesAffichees
+      ? p.fiche.sortiesAffichees
+      : (p.fiche && p.fiche.sorties ? p.fiche.sorties : []);
+    if (!sorties.length) return afficheND();
+    return sorties.map(s => {
       const cls = classePlace(s.place);
+      const date = s.date || "N/D";
+      const hip = s.hippodrome || "N/D";
       const course = s.course ? ` — ${echappe(s.course)}` : "";
-      return `<span class="sortie" title="${echappe(s.place)} · ${echappe(s.date)} · ${echappe(s.hippodrome)}${course}"><span class="${cls}">${echappe(s.place)}</span> · ${echappe(s.date)} · ${echappe(s.hippodrome)}${course}</span>`;
+      const titre = `${echappe(s.place)} · ${echappe(date)} · ${echappe(hip)}${course}`;
+      return `<span class="sortie" title="${titre}"><span class="${cls}">${echappe(s.place)}</span> · ${echappe(date)} · ${echappe(hip)}${course}</span>`;
     }).join("");
   }
 
@@ -663,7 +672,10 @@ TM.App = (() => {
     const sansCitation = partants.filter(p => p.citations === 0).length;
     const citationsND = partants.filter(p => p.citations == null).length;
     const sansSexeAge = partants.filter(p => !(p.fiche && p.fiche.sexeAge) && p.age == null).length;
-    const sansSorties = partants.filter(p => !p.fiche || !p.fiche.sorties.length).length;
+    const sansSorties = partants.filter(p => !p.fiche || !(p.fiche.sortiesAffichees || p.fiche.sorties || []).length).length;
+    const sortiesDecalees = partants.filter(p => p.fiche
+      && (p.fiche.sortiesAffichees || []).some(s => !s.date)
+      && (p.fiche.sortiesAffichees || []).length).length;
 
     $("rapport-resume").textContent = nb === 0
       ? "Aucun cheval analysé — la source des valeurs (pronostics-turf.info) est indisponible."
@@ -692,6 +704,7 @@ TM.App = (() => {
     if (sansCitation > 0) details.push({ txt: `${sansCitation} cheval(aux) non cité(s) dans la revue de presse — affiché(s) 0`, erreur: false });
     if (sansSexeAge > 0) details.push({ txt: `${sansSexeAge} cheval(aux) sans Sexe/Âge (fiche indisponible)`, erreur: false });
     if (sansSorties > 0 && sansSorties <= nb) details.push({ txt: `${sansSorties} cheval(aux) sans dernières sorties exploitables`, erreur: false });
+    if (sortiesDecalees > 0) details.push({ txt: `${sortiesDecalees} cheval(aux) : sorties affichées d'après la musique de la fiche — le tableau des performances de la source est incomplet ou décalé, date/hippodrome indisponibles (N/D) pour les courses absentes du tableau`, erreur: false });
     details.push({ txt: "Les cellules marquées N/D indiquent une donnée indisponible. Un cheval « non cité » affiche 0. Aucune valeur n'est fabriquée ni modifiée.", erreur: false });
     for (const e of erreurs.slice(0, 6)) details.push({ txt: e, erreur: true });
 

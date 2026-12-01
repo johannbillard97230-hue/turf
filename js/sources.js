@@ -482,8 +482,10 @@ TM.Sources = (() => {
         }
       }
       if (table) {
+        // 6 lignes conservées : l'alignement avec la musique peut
+        // sauter des courses manquantes du tableau (voir sortiesFiche).
         for (const tr of table.querySelectorAll("tr")) {
-          if (fiche.sorties.length >= 3) break;
+          if (fiche.sorties.length >= 6) break;
           const tds = tr.querySelectorAll("td");
           if (tds.length < 3) continue;
           const place = normalise(tds[0].textContent).replace(/^N\s*-?\s*Pl?$/i, "NP") || null;
@@ -513,6 +515,135 @@ TM.Sources = (() => {
       }
     }
     return fiche;
+  }
+
+  /* ============================================================
+     ALIGNEMENT MUSIQUE ↔ SORTIES AFFICHÉES
+     La fiche Canalturf porte deux listes de performances :
+       - le champ « Perf. » (la musique, ex. « 1a4a9a8a(25)6a2a… ») —
+         complet : vérifié sur fiches réelles contre des sources
+         indépendantes, il couvre toutes les sorties récentes ;
+       - le tableau « Dernières performances PMU » — parfois
+         incomplet : des courses récentes peuvent y manquer (observé
+         sur des fiches réelles : victoire absente du tableau alors
+         qu'elle figure dans la musique et dans les sources tierces).
+     Les « 3 dernières sorties » affichées sont donc construites à
+     partir de la MUSIQUE (les 3 jetons les plus récents), enrichies
+     par la date / l'hippodrome / le nom de course du tableau quand
+     la ligne correspondante existe. Deux cas :
+       - tableau ALIGNÉ (sa 1ʳᵉ ligne concorde avec le 1ᵉʳ jeton) :
+         chaque jeton est enrichi par la première ligne concordante
+         non consommée, dans l'ordre chronologique ;
+       - tableau NON ALIGNÉ (la musique annonce une sortie plus
+         récente que la 1ʳᵉ ligne — tableau en retard) : seules les
+         correspondances EXACTES de place (1 à 9) sont enrichies ;
+         les jetons « 0 » (non placé) et les codes incident (D, T…)
+         ne reçoivent jamais de date — une ligne « NP » du tableau
+         pourrait être une autre course (association incertaine).
+     Rien n'est fabriqué : la place affichée vient de la musique
+     publiée, la date et le lieu de la ligne du tableau — chaque
+     champ absent est affiché N/D.
+     ============================================================ */
+
+  // Jetons de la musique : {code: "1"…"9", "0" ou lettre incident
+  // (D, T, A, R…), discipline: lettre minuscule (a, m, p…)} — les
+  // marqueurs d'année « (25) » sont ignorés.
+  function tokensMusique(musique) {
+    if (!musique) return [];
+    const propre = String(musique).replace(/\(\d{2,4}\)/g, " ");
+    const jetons = [];
+    const re = /(\d+|[A-Z])([a-z])/g;
+    let m;
+    while ((m = re.exec(propre)) !== null) jetons.push({ code: m[1], discipline: m[2] });
+    return jetons;
+  }
+
+  // Jeton → place affichée : « 1 »→« 1er », « 4 »→« 4ème »,
+  // « 0 » (et toute valeur ≥ 10)→« NP », incident affiché tel quel.
+  function jetonVersPlace(code) {
+    if (/^\d+$/.test(code)) {
+      const v = parseInt(code, 10);
+      if (v >= 1 && v <= 9) return v === 1 ? "1er" : `${v}ème`;
+      return "NP";
+    }
+    return code;
+  }
+
+  // Ligne du tableau (« 4ème », « 12ème », « NP ») → jeton équivalent :
+  // place 1-9 conservée, « NP » ou place ≥ 10 → « 0 » (non placé).
+  function ligneVersJeton(place) {
+    if (!place) return null;
+    if (/^NP$/i.test(place)) return "0";
+    const m = place.match(/^(\d+)/);
+    if (!m) return null;
+    const v = parseInt(m[1], 10);
+    return v >= 1 && v <= 9 ? String(v) : "0";
+  }
+
+  // Concordance jeton musique ↔ ligne du tableau :
+  //  - jeton place (1-9) : exige la même place exacte ;
+  //  - jeton « 0 » ou incident : la ligne est « non placé » (le
+  //    tableau note « NP » ou une place ≥ 10 — un distancé peut y
+  //    figurer comme « N-Pl » ou avec son rang d'arrivée).
+  function jetonsConcordent(code, ligne) {
+    if (/^\d+$/.test(code) && parseInt(code, 10) >= 1 && parseInt(code, 10) <= 9) return ligne === code;
+    return ligne === "0";
+  }
+
+  // Construit les 3 sorties affichées d'une fiche.
+  // L'alignement est mené LIGNE PAR LIGNE (sous-séquence chronologique) :
+  // chaque ligne du tableau, prise dans l'ordre, est rattachée au
+  // premier jeton de la musique non encore consommé qui lui concorde.
+  // Un jeton sans ligne correspondante = course absente du tableau
+  // (vérifié sur fiches réelles) → date N/D, jamais de date prise à
+  // une ligne plus ancienne (une association jeton → ligne hors
+  // séquence attacherait une course d'une autre date).
+  // Retourne { sorties: [{place, discipline, date, hippodrome, course}],
+  //            aligne: bool } — « aligne » indique si le tableau des
+  // performances de la source était en phase avec la musique.
+  function sortiesFiche(fiche) {
+    const jetons = tokensMusique(fiche ? fiche.musique : null);
+    const lignes = fiche && fiche.sorties ? fiche.sorties : [];
+    if (!jetons.length) {
+      // Pas de musique publiée : le tableau seul est affiché (3 lignes).
+      return { sorties: lignes.slice(0, 3), aligne: null };
+    }
+    const aligne = lignes.length > 0
+      && jetonsConcordent(jetons[0].code, ligneVersJeton(lignes[0].place));
+    // rattachement[jeton] = ligne du tableau (ou null)
+    const rattachement = new Array(jetons.length).fill(null);
+    let iJeton = 0;
+    for (let iL = 0; iL < lignes.length; iL++) {
+      if (iJeton >= 3 && iL >= 5) break; // 3 jetons et ~6 lignes suffisent
+      const ligne = lignes[iL];
+      const lj = ligneVersJeton(ligne.place);
+      let trouve = -1;
+      for (let k = iJeton; k < jetons.length; k++) {
+        // Tableau aligné : concordance de classe. Tableau non aligné
+        // (en retard sur la musique) : uniquement la place exacte —
+        // jamais d'association incertaine sur un « 0 » ou un incident
+        // (une ligne « NP » pourrait être une toute autre course).
+        const ok = aligne
+          ? jetonsConcordent(jetons[k].code, lj)
+          : (/^\d+$/.test(jetons[k].code) && parseInt(jetons[k].code, 10) >= 1
+              && parseInt(jetons[k].code, 10) <= 9 && lj === jetons[k].code);
+        if (ok) { trouve = k; break; }
+      }
+      if (trouve >= 0) {
+        rattachement[trouve] = ligne;
+        iJeton = trouve + 1;
+      }
+    }
+    const res = jetons.slice(0, 3).map((j, i) => {
+      const l = rattachement[i];
+      return {
+        place: jetonVersPlace(j.code), discipline: j.discipline,
+        date: l ? l.date : null,
+        hippodrome: l ? l.hippodrome : null,
+        course: l ? l.course : null
+      };
+    });
+    return { sorties: res, aligne };
   }
 
   /* ============================================================
@@ -1108,7 +1239,9 @@ TM.Sources = (() => {
       const cmp = comparerPartants(partants, r.partants);
       if (cmp.communs > 0 && cmp.ratio >= SEUIL_MEME_COURSE) {
         courseCT = r.course;
-        partantsCT = r.partants;
+        partantsCT = r.partants; // identifiants fiches uniquement —
+        // la page Quinté n'a pas de colonne corde : les numéros de
+        // corde viennent de la page pronostics, lue à l'étape corde.
         nomsCoherents = cmp.numerosOk;
         ctCoherent = true;
       } else {
@@ -1236,6 +1369,17 @@ TM.Sources = (() => {
       ? "aucune fiche accessible"
       : `${ok}/${partants.length} fiches récupérées`);
     }
+    // Sorties affichées : construites sur la musique de la fiche
+    // (champ « Perf. », complet) — le tableau « Dernières performances
+    // PMU » de la même page peut manquer des courses récentes ; il ne
+    // sert qu'à enrichir (date, hippodrome, course) les jetons dont
+    // la place concorde. Voir sortiesFiche pour les règles.
+    for (const p of partants) {
+      if (!p.fiche) continue;
+      const r = sortiesFiche(p.fiche);
+      p.fiche.sortiesAffichees = r.sorties;
+      p.fiche.sortiesAlignees = r.aligne;
+    }
 
     // 3c. COTES PMU : page /cotes/ de Canalturf (lien dérivé de la
     // page Quinté). Avant l'ouverture des relevés (environ 2 h avant
@@ -1288,24 +1432,65 @@ TM.Sources = (() => {
     //     URL — si elle diffère de la date presse, la source affiche
     //     une AUTRE course et ses numéros sont ignorés ; le nom du
     //     cheval est en outre vérifié pour chaque dossard.
-    // La détection du plat se fait sur les données réelles (poids
-    // présent, poteau absent), jamais sur le libellé de discipline.
-    const estPlat = partants.some(p => p.poids != null) && !partants.some(p => p.poteau != null);
-    if (!estPlat) {
+    // Discipline : l'attelé est détecté sur les données (poteau
+    // présent, poids absent) ; les courses de HAIES (steeple-chase,
+    // cross-country) ont un poids et pas de poteau comme le plat,
+    // mais pas de numéros à la corde — le libellé de discipline
+    // publié par la source les distingue.
+    const estAttelé = partants.some(p => p.poteau != null);
+    const estHaies = /haies|steeple|cross/i.test(course.discipline || "");
+    const estPlat = !estAttelé && !estHaies && partants.some(p => p.poids != null);
+    if (estAttelé) {
       // Attelé : la corde est déjà lue dans la source des valeurs.
       statuts.corde.etat = "na";
       statuts.corde.detail = "course attelée — numéros à la corde déjà fournis par la source des valeurs";
+    } else if (estHaies) {
+      // Haies : pas de numéros à la corde (corde à droite/gauche
+      // seulement) — notion sans objet, comme l'attelé pour le plat.
+      statuts.corde.etat = "na";
+      statuts.corde.detail = "course de haies — pas de numéros à la corde (corde à droite/gauche)";
     } else {
       etape("Récupération des numéros de corde…");
       for (const p of partants) p.corde = null;
-      // a) Canalturf (course vérifiée lors de la récupération)
+      // a) Canalturf : colonne « Corde » de la page pronostics de la
+      //    course analysée. La page est déjà lue si la course a été
+      //    retrouvée (3a) ou si le module handicap (3f) l'a analysée ;
+      //    sinon elle est déduite du lien cotes. Dans tous les cas,
+      //    les noms sont vérifiés un par un avant toute fusion —
+      //    jamais la corde d'un autre cheval.
       let nbCT = 0;
-      if (ctRecupere) {
-        const parNumCT = new Map(partantsCT.filter(c => c.numero != null).map(c => [c.numero, c]));
-        for (const p of partants) {
-          const c = parNumCT.get(p.numero);
-          if (c && c.corde != null && nomsCoherents.has(p.numero)) { p.corde = c.corde; nbCT++; }
+      let detailCT = "";
+      try {
+        let rcCorde = pronoCourseDejaLue;
+        if (!rcCorde && courseCT && courseCT.urlCotes) {
+          const urlPronoC = courseCT.urlCotes.replace("/cotes/", "/pronostics-PMU/");
+          const { texte: pagePronoC } = await fetchTexte(urlPronoC, erreurs, "Canalturf — page pronostics (corde)");
+          const rcC = parsePagePronosticsCourse(parseHTML(pagePronoC), urlPronoC);
+          const cmpC = comparerPartants(partants, rcC.partants);
+          if (cmpC.communs > 0 && cmpC.ratio >= SEUIL_MEME_COURSE) {
+            rcCorde = rcC;
+            pronoCourseDejaLue = rcC; // réutilisée par le module handicap
+          } else {
+            detailCT = `page pronostics non concordante (${cmpC.identiques}/${cmpC.communs} noms)`;
+          }
         }
+        if (rcCorde) {
+          const parNumCT = new Map(rcCorde.partants.filter(c => c.numero != null).map(c => [c.numero, c]));
+          let avecColonne = 0;
+          for (const p of partants) {
+            const c = parNumCT.get(p.numero);
+            if (!c) continue;
+            if (c.corde != null) avecColonne++;
+            if (c && c.corde != null && (ctRecupere ? nomsCoherents.has(p.numero) : true)) { p.corde = c.corde; nbCT++; }
+          }
+          if (!nbCT && !detailCT) detailCT = avecColonne === 0
+            ? "pas de colonne corde sur la page pronostics (course sans numéros à la corde)"
+            : "colonne corde lue mais aucun dossard concordant";
+        } else if (!detailCT) {
+          detailCT = "page pronostics indisponible";
+        }
+      } catch (e) {
+        detailCT = "Canalturf : " + e.message;
       }
       // b) turf-fr.com, seulement si sa fiche course est celle de la
       //    course analysée (date de l'URL = date publiée par la presse)
@@ -1337,11 +1522,12 @@ TM.Sources = (() => {
       const nbCordes = partants.filter(p => p.corde != null).length;
       if (!nbCordes) {
         statuts.corde.etat = "ko";
-        statuts.corde.detail = detailTfr || "aucun numéro de corde exploitable";
+        statuts.corde.detail = [detailCT, detailTfr].filter(Boolean).join(" — ") || "aucun numéro de corde exploitable";
       } else {
         statuts.corde.etat = nbCordes === partants.length ? "ok" : "partiel";
         statuts.corde.detail = `${nbCordes}/${partants.length} numéros de corde récupérés`
           + (nbCT ? ` (${nbCT} via Canalturf, course vérifiée)` : "")
+          + (!nbCT && detailCT ? ` (${detailCT})` : "")
           + (detailTfr ? ` — ${detailTfr}` : "");
       }
     }
@@ -1357,10 +1543,17 @@ TM.Sources = (() => {
     // affichée N/D. Le classement principal et la sélection des 8
     // chevaux ne sont pas touchés.
     course.handicapData = null;
-    if (!estPlat) {
+    if (estAttelé) {
       statuts.handicap.etat = "na";
       statuts.handicap.detail = "course attelée — analyse du handicap sans objet";
-    } else if (!ctCoherent || !courseCT || !courseCT.urlCotes) {
+    } else if (estHaies) {
+      // Les courses de haies ont bien des valeurs handicap, mais la
+      // logique du module (corde C1-C8, bandes de distance plat)
+      // n'a pas été calibrée pour elles — sans objet plutôt qu'une
+      // analyse trompeuse.
+      statuts.handicap.etat = "na";
+      statuts.handicap.detail = "course de haies — analyse du handicap réservée au plat";
+    } else if (!estPlat || !ctCoherent || !courseCT || !courseCT.urlCotes) {
       statuts.handicap.etat = "ko";
       statuts.handicap.detail = "course Canalturf non vérifiée — valeurs handicap non fusionnées (N/D)";
     } else {
@@ -1375,6 +1568,7 @@ TM.Sources = (() => {
           if (!(cmpH.communs > 0 && cmpH.ratio >= SEUIL_MEME_COURSE)) {
             throw new Error("page pronostics non concordante avec la presse — analyse refusée");
           }
+          pronoCourseDejaLue = rc; // mémorisée : l'étape corde la réutilise
         }
         if (rc.course.handicap !== true) {
           statuts.handicap.etat = "na";
@@ -1516,5 +1710,5 @@ TM.Sources = (() => {
     return { course, partants, statuts, erreurs };
   }
 
-  return { actualiserTout, parsePressePartants, parseSynthesePresse, parsePageQuinte, parsePagePronostic, parsePageCotes, parseFicheCheval, parsePageTurfFrQuinte, parsePartantsTurfFr, parsePartantsTurfFrNoms, parsePageResultat, parsePagePronosticsDemain, parseListeCourses, parsePagePronosticsCourse, comparerPartants, cleNom, isoDepuisDateTexte, parseMusiqueForme, bandeDistance, analyserPelotonHandicap, isoDepuisDateTexte, dateTexteIso };
+  return { actualiserTout, parsePressePartants, parseSynthesePresse, parsePageQuinte, parsePagePronostic, parsePageCotes, parseFicheCheval, parsePageTurfFrQuinte, parsePartantsTurfFr, parsePartantsTurfFrNoms, parsePageResultat, parsePagePronosticsDemain, parseListeCourses, parsePagePronosticsCourse, comparerPartants, cleNom, isoDepuisDateTexte, parseMusiqueForme, bandeDistance, analyserPelotonHandicap, isoDepuisDateTexte, dateTexteIso, tokensMusique, sortiesFiche };
 })();

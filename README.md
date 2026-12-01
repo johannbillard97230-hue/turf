@@ -25,10 +25,10 @@ sélection personnelle de 8 chevaux.
 |---|---|---|
 | Valeur | pronostics-turf.info — `presse-partants-pmu.php` | valeur brute publiée (« sa valeur »), âge, n° à la corde, jockey/driver, entraîneur, gains, statistiques courses / victoires / placés, déferrage de la course du jour |
 | Citations | pronostics-turf.info — `liste-synthese-de-pronostics-turf.php` | « LISTE RÉCAPITULATIVE — Position / Numéro / Fois cité » de la revue de presse hippique |
-| Sexe/Âge & musique | Fiches Canalturf | sexe, âge, musique, 3 dernières sorties, réunion/course |
+| Sexe/Âge & musique | Fiches Canalturf | sexe, âge, musique, 3 dernières sorties (reconstruites sur la musique — voir ci-dessous), réunion/course |
 | Cotes PMU | Canalturf — page « /cotes/ » de la course | historique horodaté des cotes PMU par cheval (relevés ~toutes les 10 min) : « Cote actuelle » = dernier relevé, « Cote matin » = référence figée (voir ci-dessous), « Variation depuis le matin » = (actuelle − référence) / référence × 100, heure du relevé affichée |
 | Valeurs handicap | Canalturf — page « pronostics-PMU » de la course | colonnes « Val. », « Poids », « Corde » et musique du tableau des partants (handicaps de plat uniquement) |
-| Corde (plat) | turf-fr.com — `/quinte/` puis fiche « partants » de la course ; page pronostics Canalturf en secours (course vérifiée) | numéro de corde réel (stalles de départ) des courses de plat, que pronostics-turf.info ne publie pas (en plat, « Poteau » est remplacé par « Poids ») |
+| Corde (plat) | Canalturf — page « pronostics-PMU » de la course (colonne « Corde », noms vérifiés dossard par dossard) ; turf-fr.com — `/quinte/` puis fiche « partants » en secours | numéro de corde réel (stalles de départ) des courses de plat, que pronostics-turf.info ne publie pas (en plat, « Poteau » est remplacé par « Poids ») — sans objet en attelé (déjà fourni par la source des valeurs) et en haies (corde à droite/gauche, pas de numéros) |
 | Arrivée & prochaine course | Canalturf — page résultat de la course du jour (dérivée du pronostic, comme les cotes) en priorité, médaillon « dernières courses support Quinté+ » en repli ; page `courses_liste_pronostics_demain.php` | arrivée du dernier Quinté+ disputé (8 premiers : place, dossard, nom) — la page résultat de la course du jour est mise en ligne dès l'arrivée, souvent avant le médaillon ; heure de la prochaine course — aujourd'hui si la course du jour n'est pas courue, demain sinon (comparaison sur les dates publiées, jamais sur l'horloge du navigateur) |
 
 Les cotes ne sont pas lues directement sur PMU : l'API officielle est
@@ -65,9 +65,41 @@ sa page pronostics) ; si elle reste introuvable, aucune donnée Canalturf n'est
 fusionnée (`N/D`, jamais de mélange). turf-fr.com subit le même contrôle : la
 date de la course figure dans l'URL de sa fiche — si elle diffère de la date
 publiée par la presse, ses numéros de corde sont ignorés, et chaque corde
-n'est appliquée que si le nom du cheval concorde. L'arrivée affichée est
-toujours la **page résultat datée la plus récente** parmi les candidates
-(course de la page Quinté, course analysée, médaillon).
+n'est appliquée que si le nom du cheval concorde. Note : turf-fr.com a
+retiré la mention « Corde N » de ses fiches partants — la page pronostics
+Canalturf (course vérifiée nom par nom) est donc la source principale des
+numéros de corde en plat, turf-fr.com restant un secours lorsqu'il publie
+encore l'information. L'arrivée affichée est toujours la **page résultat
+datée la plus récente** parmi les candidates (course de la page Quinté,
+course analysée, médaillon).
+
+**3 dernières sorties : la musique prime sur le tableau des performances**.
+Sur une fiche Canalturf, le champ « Perf. » (la musique) est la liste complète
+et à jour des sorties du cheval, tandis que le tableau « Dernières
+performances PMU » de la même fiche est parfois incomplet ou en retard (des
+courses récentes y manquent — vérifié sur les fiches réelles). Afficher
+uniquement le tableau ferait donc croire que la dernière sortie d'un cheval
+est une 4ème place alors que sa musique publie une victoire depuis. Les 3
+sorties affichées sont donc **construites sur les jetons de la musique**
+(la place publiée — chiffre, NP ou lettre d'incident — vient toujours de la
+musique, jamais du tableau), puis **enrichies** des dates, hippodromes et
+courses du tableau par alignement en sous-séquence : chaque ligne du tableau
+se rattache au prochain jeton non consommé qui concorde (place exacte 1-9,
+ou classe « non placé » / incident), ce qui garantit la chronologie même
+quand des courses manquent. Si la première ligne du tableau ne concorde pas
+avec le premier jeton de la musique (tableau décalé), les rattachements
+incertains sont refusés : seules les places exactes (1 à 9) reçoivent une
+date, jamais les jetons « 0 » ou incident. Toute information non rattachée
+affiche **N/D** — aucune date, aucun hippodrome n'est fabriqué. Le rapport
+de récupération signale les chevaux concernés (« sorties affichées d'après
+la musique… »).
+
+**Courses de haies (steeple-chase, cross-country)** : comme le plat, elles
+affichent un poids et pas de poteau, mais il n'existe pas de numéros à la
+corde (la corde est simplement « à droite » ou « à gauche »). L'application
+les détecte au libellé de discipline publié par la source : les pastilles
+« Corde » et « Analyse du handicap » indiquent alors **Sans objet** et la
+colonne corde affiche **N/D** — aucune donnée n'est fabriquée.
 
 **Module « Analyse du handicap » (handicaps de plat uniquement)** : affiché
 entre la carte course et le tableau principal, il ne s'active que si la ligne
@@ -140,14 +172,20 @@ d'égalité. Jamais de tri sur les cotes.
 - **Turquoise** : cheval(s) avec le plus grand nombre de places (ex æquo inclus).
 - **3 dernières sorties** : 1er en vert, 2ème en bleu, 3ème en orange,
   4ème en violet, 5ème en rose — les autres résultats gardent l'apparence
-  standard, l'ordre chronologique est conservé. Le classement reste celui
+  standard, l'ordre chronologique est conservé. Les sorties sont
+  reconstruites sur la musique de la fiche (voir plus haut) : la place vient
+  de la musique publiée, la date et l'hippodrome du tableau des
+  performances uniquement lorsque le rattachement est certain — sinon
+  `N/D`. Le classement reste celui
   de la valeur décroissante (la colonne « Rang » a été retirée).
 - **Colonne Déferrage** : déferrage de la course du jour — `D4` (déferré des 4),
   `DA` (antérieur), `DP` (postérieur), `—` (non déferré), `N/D` si la source
   ne le précise pas (aucune valeur inventée). **En course de plat**, le
   déferrage est sans objet : la colonne devient « Corde » et affiche le
-  numéro de corde réel (`C1`…`C16`, pastille turquoise) publié par
-  turf-fr.com — jamais déduit du dossard, `N/D` si indisponible.
+  numéro de corde réel (`C1`…`C16`, pastille turquoise) publié par la page
+  pronostics Canalturf (turf-fr.com en secours) — jamais déduit du dossard,
+  `N/D` si indisponible. **En course de haies**, la colonne « Corde »
+  affiche `N/D` : il n'y a pas de numéros à la corde.
 - **Favori** : le cheval à la plus faible cote actuelle (donnée réelle des
   relevés PMU/Canalturf) est marqué d'un badge « ★ Favori » et ajouté
   automatiquement à la sélection des 8 dès que les cotes sont publiées
