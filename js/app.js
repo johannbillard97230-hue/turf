@@ -396,15 +396,16 @@ TM.App = (() => {
 
   /* Coloration individuelle des places : 1er vert, 2e bleu, 3e orange,
      4e violet, 5e rose. Les autres résultats gardent l'apparence
-     standard. L'ordre chronologique des sorties n'est pas modifié. */
+     standard. L'ordre chronologique des sorties n'est pas modifié.
+     Le libellé est au format musique (« 1a », « 4p », « 6(h) »,
+     « 0a », « Da ») : la place lue est le chiffre en tête. */
   function classePlace(place) {
     if (!place) return "place";
-    const t = String(place).toLowerCase().replace(/\s/g, "").replace("ème", "e");
-    if (t === "1er" || t === "1e" || t === "1") return "place p1";
-    if (t === "2e" || t === "2") return "place p2";
-    if (t === "3e" || t === "3") return "place p3";
-    if (t === "4e" || t === "4") return "place p4";
-    if (t === "5e" || t === "5") return "place p5";
+    const m = String(place).match(/^(\d+)/);
+    if (m) {
+      const v = parseInt(m[1], 10);
+      if (v >= 1 && v <= 5) return "place p" + v;
+    }
     return "place";
   }
 

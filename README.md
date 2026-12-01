@@ -81,7 +81,8 @@ courses récentes y manquent — vérifié sur les fiches réelles). Afficher
 uniquement le tableau ferait donc croire que la dernière sortie d'un cheval
 est une 4ème place alors que sa musique publie une victoire depuis. Les 3
 sorties affichées sont donc **construites sur les jetons de la musique**
-(la place publiée — chiffre, NP ou lettre d'incident — vient toujours de la
+(la place affichée — au format musique : `4a`, `0p`, `Da`, `6(h)`… —
+vient toujours de la
 musique, jamais du tableau), puis **enrichies** des dates, hippodromes et
 courses du tableau par alignement en sous-séquence : chaque ligne du tableau
 se rattache au prochain jeton non consommé qui concorde (place exacte 1-9,
@@ -170,8 +171,13 @@ d'égalité. Jamais de tri sur les cotes.
 
 - **Or** : cheval(s) avec le plus grand nombre de victoires (ex æquo inclus).
 - **Turquoise** : cheval(s) avec le plus grand nombre de places (ex æquo inclus).
-- **3 dernières sorties** : 1er en vert, 2ème en bleu, 3ème en orange,
-  4ème en violet, 5ème en rose — les autres résultats gardent l'apparence
+- **3 dernières sorties** : affichées au format de la musique publiée —
+  la place (ou le code incident) suivie de la lettre de discipline :
+  `8a` = 8ème en attelé, `6p` = 6ème en plat, `2m` = 2ème en monté,
+  `0a` = non placé, `Da` = distancé en attelé ; haies et steeple-chase
+  entre parenthèses : `6(h)`, `0(s)`. Coloration : 1er en vert, 2ème en
+  bleu, 3ème en orange, 4ème en violet, 5ème en rose — les autres
+  résultats gardent l'apparence
   standard, l'ordre chronologique est conservé. Les sorties sont
   reconstruites sur la musique de la fiche (voir plus haut) : la place vient
   de la musique publiée, la date et l'hippodrome du tableau des

@@ -558,15 +558,21 @@ TM.Sources = (() => {
     return jetons;
   }
 
-  // Jeton → place affichée : « 1 »→« 1er », « 4 »→« 4ème »,
-  // « 0 » (et toute valeur ≥ 10)→« NP », incident affiché tel quel.
-  function jetonVersPlace(code) {
+  // Jeton → libellé affiché, au format de la musique publiée : la
+  // place (ou le code incident) suivie de la lettre de discipline —
+  // « 4a » = 4ème en attelé, « 8p » = 8ème en plat, « 2m » = 2ème en
+  // monté, « 0a » = non placé, « Da » = distancé en attelé. Haies et
+  // steeple-chase sont mises entre parenthèses : « 6(h) », « 0(s) »,
+  // « D(h) ». Une valeur ≥ 10 (ou « 0 ») s'affiche « 0 » (non placé),
+  // comme dans la musique.
+  function jetonVersPlace(code, discipline) {
+    const lettre = discipline || "";
+    const suffixe = (lettre === "h" || lettre === "s") ? `(${lettre})` : lettre;
     if (/^\d+$/.test(code)) {
       const v = parseInt(code, 10);
-      if (v >= 1 && v <= 9) return v === 1 ? "1er" : `${v}ème`;
-      return "NP";
+      return (v >= 1 && v <= 9 ? String(v) : "0") + suffixe;
     }
-    return code;
+    return code + suffixe;
   }
 
   // Ligne du tableau (« 4ème », « 12ème », « NP ») → jeton équivalent :
@@ -637,7 +643,7 @@ TM.Sources = (() => {
     const res = jetons.slice(0, 3).map((j, i) => {
       const l = rattachement[i];
       return {
-        place: jetonVersPlace(j.code), discipline: j.discipline,
+        place: jetonVersPlace(j.code, j.discipline), discipline: j.discipline,
         date: l ? l.date : null,
         hippodrome: l ? l.hippodrome : null,
         course: l ? l.course : null
@@ -1710,5 +1716,5 @@ TM.Sources = (() => {
     return { course, partants, statuts, erreurs };
   }
 
-  return { actualiserTout, parsePressePartants, parseSynthesePresse, parsePageQuinte, parsePagePronostic, parsePageCotes, parseFicheCheval, parsePageTurfFrQuinte, parsePartantsTurfFr, parsePartantsTurfFrNoms, parsePageResultat, parsePagePronosticsDemain, parseListeCourses, parsePagePronosticsCourse, comparerPartants, cleNom, isoDepuisDateTexte, parseMusiqueForme, bandeDistance, analyserPelotonHandicap, isoDepuisDateTexte, dateTexteIso, tokensMusique, sortiesFiche };
+  return { actualiserTout, parsePressePartants, parseSynthesePresse, parsePageQuinte, parsePagePronostic, parsePageCotes, parseFicheCheval, parsePageTurfFrQuinte, parsePartantsTurfFr, parsePartantsTurfFrNoms, parsePageResultat, parsePagePronosticsDemain, parseListeCourses, parsePagePronosticsCourse, comparerPartants, cleNom, isoDepuisDateTexte, parseMusiqueForme, bandeDistance, analyserPelotonHandicap, isoDepuisDateTexte, dateTexteIso, tokensMusique, sortiesFiche, jetonVersPlace };
 })();
