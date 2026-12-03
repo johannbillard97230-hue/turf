@@ -197,7 +197,18 @@ d'égalité. Jamais de tri sur les cotes.
   automatiquement à la sélection des 8 dès que les cotes sont publiées
   (ex æquo : tous les chevaux à la cote minimale). Un retrait manuel est
   respecté jusqu'à la fin de la session. Sans cotes : aucun favori. Les
-  cotes ne modifient jamais le classement par valeur.
+  cotes ne modifient jamais le classement par valeur. Un **non partant**
+  n'est jamais favori — il ne court pas.
+- **Non partant** : un cheval déclaré non partant par la source (mention
+  réelle publiée, jamais déduite) est affiché en **rouge** avec la mention
+  « Non partant », relégué en fin de tableau (sa valeur publiée n'est ni
+  modifiée ni comparée aux partants), sans case à cocher — il ne peut pas
+  être sélectionné et n'est jamais favori, puisqu'il ne court pas la
+  course. Le rapport de récupération signale les non-partants (n°).
+- **Rapport de récupération** : il disparaît automatiquement **10
+  secondes** après son affichage (estompage puis disparition) — c'est une
+  information de chargement ; il réapparaît et le délai repart de zéro à
+  chaque actualisation.
 - **Cote actuelle** : dernière cote PMU relevée par Canalturf (format PMU
   Play : 2,9 / 8,8 / 71 — décimales respectées). L'heure du dernier relevé
   figure dans l'encadré de la course (« Cotes relevées à »). Avant

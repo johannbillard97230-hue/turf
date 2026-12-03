@@ -189,6 +189,13 @@ TM.Sources = (() => {
       const d = span ? normalise(span.textContent).replace(/\s*-\s*/g, " - ") : "";
       const champ = re => { const x = d.match(re); return x ? x[1].trim() : null; };
       const entier = re => { const v = champ(re); return v != null && /^\d+$/.test(v) ? parseInt(v, 10) : null; };
+      // Marqueur « non partant » publié par la source : la mention
+      // « non partant » dans le bloc du cheval (icône « np.gif »
+      // exclue — c'est l'icône des non-placés statistiques, présente
+      // sur tous les blocs). Détecté sur la donnée réelle uniquement,
+      // jamais déduit. Un cheval déclaré non partant ne court pas.
+      const bloc = p ? normalise(p.textContent) : "";
+      const np = /non[\s-]partant/i.test(bloc);
 
       const img = p ? p.querySelector("img") : null;
       const mFer = img && (img.getAttribute("src") || "").match(/fers\/([^/.]+)\.gif/);
@@ -199,6 +206,7 @@ TM.Sources = (() => {
       partants.push({
         numero: parseInt(m[1], 10),
         nom: m[2].trim(),
+        np,                         // non partant déclaré par la source
         valeur: parseInt(m[3], 10),   // valeur brute publiée — jamais modifiée
         age: entier(/Age\s*:\s*(\d+)/i),
         poteau: entier(/Poteau\s*:\s*(\d+)/i),

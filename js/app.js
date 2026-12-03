@@ -62,11 +62,12 @@ TM.App = (() => {
   function numerosFavoris(partants) {
     let min = null;
     for (const p of partants) {
+      if (p.np) continue; // un non partant ne court pas — jamais favori
       if (p.coteActuelle == null) continue;
       if (min === null || p.coteActuelle < min) min = p.coteActuelle;
     }
     if (min === null) return new Set();
-    return new Set(partants.filter(p => p.coteActuelle === min).map(p => p.numero));
+    return new Set(partants.filter(p => !p.np && p.coteActuelle === min).map(p => p.numero));
   }
 
   // Sélection automatique : le favori est ajouté à la sélection (dans
@@ -377,9 +378,19 @@ TM.App = (() => {
   }
 
   function badgeFavori(p) {
+    if (p.np) return "";
     if (!etat.favoris.has(p.numero)) return "";
     const cote = p.coteActuelle != null ? String(p.coteActuelle).replace(".", ",") : "N/D";
     return `<span class="favori-badge" title="Favori de la course — cote actuelle ${cote} (plus faible cote PMU relevée)">★ Favori</span>`;
+  }
+
+  /* Mention « Non partant » : le cheval est déclaré non partant par
+     la source (mention réelle publiée, jamais déduite). Il ne court
+     pas la course — affiché en rouge, non sélectionnable, exclu des
+     favoris et relégué en fin de tableau. */
+  function badgeNonPartant(p) {
+    if (!p.np) return "";
+    return `<span class="np-badge" title="Cheval déclaré non partant par la source — il ne court pas la course">Non partant</span>`;
   }
 
   function ligneIdentite(p) {
@@ -388,7 +399,7 @@ TM.App = (() => {
       <span class="identite">
         <span class="num-cheval">${p.numero}</span>
         <span>
-          <span class="nom-cheval">${echappe(p.nom)}</span>${badgeFavori(p)}
+          <span class="nom-cheval">${echappe(p.nom)}</span>${badgeFavori(p)}${badgeNonPartant(p)}
           <span class="jockey">${duo ? echappe(duo) : ""}</span>
         </span>
       </span>`;
@@ -432,6 +443,7 @@ TM.App = (() => {
     tr.dataset.numero = p.numero;
     tr.dataset.rang = rang;
     if (rang <= 10) tr.classList.add("top10");
+    if (p.np) tr.classList.add("np"); // non partant : ligne en rouge
     if (dist && dist.vic) tr.classList.add("dist-v");
     if (dist && dist.plc) tr.classList.add("dist-p");
     if (etat.favoris.has(p.numero)) tr.classList.add("favori");
@@ -439,14 +451,15 @@ TM.App = (() => {
     const largeurValeur = valeurMax > 0 && p.valeur != null ? Math.max(3, Math.round((p.valeur / valeurMax) * 100)) : 0;
     const largeurCit = citMax > 0 && p.citations != null ? Math.max(3, Math.round((p.citations / citMax) * 100)) : 0;
     const v = renduValeur(p);
-
-    tr.innerHTML = `
-      <td class="col-sel">
-        <span class="case-sel-wrap">
+    const caseSel = p.np
+      ? `<span class="case-sel-wrap"><span class="np-badge" title="Cheval déclaré non partant par la source — il ne court pas la course et ne peut pas être sélectionné">Non partant</span></span>`
+      : `<span class="case-sel-wrap">
           <input type="checkbox" class="case-sel" data-numero="${p.numero}"
                  aria-label="Sélectionner le numéro ${p.numero}, ${echappe(p.nom)}">
-        </span>
-      </td>
+        </span>`;
+
+    tr.innerHTML = `
+      <td class="col-sel">${caseSel}</td>
       <td class="col-nom">${ligneIdentite(p)}</td>
       <td class="col-valeur">
         <div class="valeur-bloc">
@@ -472,7 +485,7 @@ TM.App = (() => {
 
   function carteMobile(p, rang, valeurMax, citMax, dist) {
     const div = document.createElement("article");
-    div.className = "carte-cheval" + (rang <= 10 ? " top10" : "");
+    div.className = "carte-cheval" + (rang <= 10 ? " top10" : "") + (p.np ? " np" : "");
     if (dist && dist.vic) div.classList.add("dist-v");
     if (dist && dist.plc) div.classList.add("dist-p");
     if (etat.favoris.has(p.numero)) div.classList.add("favori");
@@ -481,13 +494,21 @@ TM.App = (() => {
     const t = TM.Classement.tauxReussite(p);
     const v = renduValeur(p);
     const duo = [p.jockey, p.entraineur].filter(Boolean).join(" · ");
+    const ligneSelection = p.np
+      ? `<div class="carte-sel-ligne"><span class="np-badge" title="Cheval déclaré non partant par la source — il ne court pas la course et ne peut pas être sélectionné">Non partant</span></div>`
+      : `<div class="carte-sel-ligne">
+        <label>
+          <input type="checkbox" class="case-sel" data-numero="${p.numero}">
+          Ajouter à mes 8 chevaux
+        </label>
+      </div>`;
 
     div.innerHTML = `
       <div class="carte-ligne1">
         <span class="carte-id">
           <span class="num-cheval">${p.numero}</span>
           <span>
-            <span class="nom-cheval">${echappe(p.nom)}</span>${badgeFavori(p)}
+            <span class="nom-cheval">${echappe(p.nom)}</span>${badgeFavori(p)}${badgeNonPartant(p)}
             <span class="jockey">${duo ? echappe(duo) : ""}</span>
           </span>
         </span>
@@ -506,12 +527,7 @@ TM.App = (() => {
         <span><span class="etiquette">Taux de réussite</span>${t ? `<span class="pourcent" style="font-family:var(--fonte-mono);color:var(--emeraude);font-weight:600">${t.pourcent.toFixed(1).replace(".", ",")}%</span> <span class="detail">(${t.victoires} V + ${t.places} P) / ${t.courses}</span>` : afficheND()}${dist ? badgesDistinction(dist) : ""}</span>
         <span class="sorties"><span class="etiquette">3 dernières sorties</span>${renduSorties(p)}</span>
       </div>
-      <div class="carte-sel-ligne">
-        <label>
-          <input type="checkbox" class="case-sel" data-numero="${p.numero}">
-          Ajouter à mes 8 chevaux
-        </label>
-      </div>`;
+      ${ligneSelection}`;
     return div;
   }
 
@@ -669,6 +685,7 @@ TM.App = (() => {
 
   function afficherRapport(partants, statuts, erreurs) {
     const nb = partants.length;
+    const nbNonPartants = partants.filter(p => p.np).length;
     const citationsKO = statuts.citations && statuts.citations.etat === "ko";
     const sansCitation = partants.filter(p => p.citations === 0).length;
     const citationsND = partants.filter(p => p.citations == null).length;
@@ -680,7 +697,7 @@ TM.App = (() => {
 
     $("rapport-resume").textContent = nb === 0
       ? "Aucun cheval analysé — la source des valeurs (pronostics-turf.info) est indisponible."
-      : `${nb} chevaux analysés — ${sansCitation} sans citation (0) — ${citationsKO ? citationsND + " citations N/D — " : ""}${erreurs.length} erreur(s) de récupération`;
+      : `${nb} chevaux analysés — ${nbNonPartants} non partant(s) — ${sansCitation} sans citation (0) — ${citationsKO ? citationsND + " citations N/D — " : ""}${erreurs.length} erreur(s) de récupération`;
 
     const details = [];
     for (const cle of Object.keys(statuts)) {
@@ -702,6 +719,10 @@ TM.App = (() => {
         });
       }
     }
+    if (nbNonPartants > 0) {
+      const numeros = partants.filter(p => p.np).map(p => p.numero).join(", ");
+      details.push({ txt: `${nbNonPartants} cheval(aux) déclaré(s) non partant(s) par la source (n° ${numeros}) — affiché(s) en rouge, relégué(s) en fin de tableau et exclu(s) de la sélection et des favoris`, erreur: false });
+    }
     if (sansCitation > 0) details.push({ txt: `${sansCitation} cheval(aux) non cité(s) dans la revue de presse — affiché(s) 0`, erreur: false });
     if (sansSexeAge > 0) details.push({ txt: `${sansSexeAge} cheval(aux) sans Sexe/Âge (fiche indisponible)`, erreur: false });
     if (sansSorties > 0 && sansSorties <= nb) details.push({ txt: `${sansSorties} cheval(aux) sans dernières sorties exploitables`, erreur: false });
@@ -717,6 +738,27 @@ TM.App = (() => {
       if (d.erreur) li.classList.add("erreur");
       ul.appendChild(li);
     }
+
+    // Le rapport est une information de chargement : il disparaît
+    // automatiquement 10 s après avoir été affiché (le contenu reste
+    // reconstitué à la prochaine actualisation). Le minuteur est
+    // réinitialisé à chaque actualisation.
+    programmerMasquageRapport();
+  }
+
+  /* Masquage automatique du rapport de récupération : 10 s après son
+     affichage, la carte s'estompe puis disparaît. À chaque nouvelle
+     actualisation, la carte réapparaît et le délai repart de zéro. */
+  let minuteurRapport = null;
+  function programmerMasquageRapport() {
+    if (minuteurRapport) clearTimeout(minuteurRapport);
+    const carte = $("rapport-card");
+    if (!carte) return;
+    carte.classList.remove("rapport-masque", "rapport-estompe");
+    minuteurRapport = setTimeout(() => {
+      carte.classList.add("rapport-estompe"); // transition douce…
+      setTimeout(() => carte.classList.add("rapport-masque"), 600);
+    }, 10000);
   }
 
   /* ---------- Actualisation ---------- */

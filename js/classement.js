@@ -22,11 +22,15 @@ TM.Classement = (() => {
   /* Tri verrouillé : valeur décroissante ; égalité → citations
      décroissantes ; égalité → numéro croissant (stable).
      Une valeur indisponible (null) relègue le cheval en fin de
-     tableau sans jamais fabriquer de donnée. */
+     tableau sans jamais fabriquer de donnée. Les NON-PARTANTS
+     (déclarés par la source) sont relégués en toute fin : ils ne
+     courent pas la course — leur valeur publiée n'est ni modifiée
+     ni comparée aux partants. */
   function trier(partants) {
     const v = p => (p.valeur == null ? -Infinity : p.valeur);
     const c = p => (p.citations == null ? -Infinity : p.citations);
     return [...partants].sort((a, b) =>
+      ((a.np ? 1 : 0) - (b.np ? 1 : 0)) ||
       (v(b) - v(a)) ||
       (c(b) - c(a)) ||
       (a.numero - b.numero)

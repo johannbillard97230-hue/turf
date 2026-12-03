@@ -432,6 +432,48 @@ body {
 .rapport-details li.erreur { color: var(--rouge); }
 .rapport-details li.erreur::before { color: var(--rouge); }
 
+/* Masquage automatique du rapport : estompage puis disparition
+   (déclenchés par JS 10 s après l'affichage du rapport). */
+.rapport-card {
+  transition: opacity 0.6s ease-out, max-height 0.6s ease-out,
+              padding 0.6s ease-out, margin 0.6s ease-out,
+              border-width 0.6s ease-out;
+  overflow: hidden;
+  max-height: 600px;
+}
+.rapport-card.rapport-estompe { opacity: 0; }
+.rapport-card.rapport-masque {
+  display: none;
+}
+
+/* ---------- Non partant ---------- */
+/* Cheval déclaré non partant par la source : affiché en rouge, en
+   fin de tableau, non sélectionnable. */
+.np-badge {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(240, 82, 79, 0.16);
+  color: var(--rouge);
+  border: 1px solid var(--rouge);
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+/* dans la colonne sélection, la mention remplace la case — pas de
+   retrait gauche pour rester centrée */
+td.col-sel .np-badge, .carte-sel-ligne .np-badge { margin-left: 0; }
+tr.np { background: rgba(240, 82, 79, 0.05); box-shadow: inset 3px 0 0 var(--rouge); }
+tr.np:hover { background: rgba(240, 82, 79, 0.09); }
+tr.np .nom-cheval { color: var(--rouge); }
+tr.np .valeur-chiffre, tr.np .cit-chiffre { color: var(--texte-faible); }
+.carte-cheval.np { border-color: rgba(240, 82, 79, 0.5); box-shadow: inset 3px 0 0 var(--rouge); }
+.carte-cheval.np .nom-cheval { color: var(--rouge); }
+
 /* ---------- Dernière arrivée Quinté+ / prochaine course ---------- */
 
 .arrivee-prochaine {
