@@ -52,6 +52,15 @@ demandée est servie normalement. Si la réponse reste une page de vérification
 le challenge est rejoué une fois avant d'échouer. Aucune donnée n'est stockée
 hors du processus.
 
+**Intégrité du nombre de partants** : l'application n'affiche jamais plus
+de partants que la course n'en compte. Deux garde-fous : un même dossard
+n'apparaît qu'une fois (un doublon de la source est écarté, la première
+occurrence conservée, signalé au rapport), et si l'extraction produit
+davantage de partants que le nombre déclaré dans l'en-tête de la source
+(« N PARTANTS »), la page est jugée incohérente et l'affichage est refusé
+plutôt que de présenter un peloton gonflé. Aucune donnée n'est jamais
+inventée pour « compléter » un nombre.
+
 **Cohérence entre sources (anti-mélange de courses)** : en soirée, la presse
 (source des valeurs) bascule sur la course du lendemain alors que la page
 Quinté Canalturf peut être restée sur celle du jour — et inversement le matin.

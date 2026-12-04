@@ -232,7 +232,29 @@ TM.Sources = (() => {
     });
     if (!partants.length) throw new Error("aucun partant extrait de presse-partants-pmu.php");
 
-    return { course, partants };
+    // Garde-fou d'intégrité : un même dossard ne doit jamais apparaître
+    // deux fois (un doublon gonflerait artificiellement le nombre de
+    // partants affichés). En cas de doublon, la PREMIÈRE occurrence est
+    // conservée, la donnée n'est jamais altérée.
+    const vus = new Set();
+    const dedup = [];
+    for (const p of partants) {
+      if (vus.has(p.numero)) continue; // doublon de dossard écarté
+      vus.add(p.numero);
+      dedup.push(p);
+    }
+    // Si l'en-tête déclare un nombre de partants et que l'extraction en
+    // produit davantage, la page est incohérente : on refuse de fabriquer
+    // des partants en trop plutôt que d'afficher un peloton gonflé.
+    if (course.nbPartants != null && dedup.length > course.nbPartants) {
+      throw new Error(`incohérence source : ${dedup.length} partants extraits pour ${course.nbPartants} déclarés — affichage refusé (donnée gonflée), relancez une actualisation`);
+    }
+    if (dedup.length !== partants.length) {
+      // doublons écartés : le rapport le signalera via nbPartants/detail
+      course.partantsDedupliques = partants.length - dedup.length;
+    }
+
+    return { course, partants: dedup };
   }
 
   /* ============================================================

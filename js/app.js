@@ -683,9 +683,10 @@ TM.App = (() => {
     }
   }
 
-  function afficherRapport(partants, statuts, erreurs) {
+  function afficherRapport(partants, statuts, erreurs, course) {
     const nb = partants.length;
     const nbNonPartants = partants.filter(p => p.np).length;
+    const doublonsEcarter = course && course.partantsDedupliques ? course.partantsDedupliques : 0;
     const citationsKO = statuts.citations && statuts.citations.etat === "ko";
     const sansCitation = partants.filter(p => p.citations === 0).length;
     const citationsND = partants.filter(p => p.citations == null).length;
@@ -723,6 +724,7 @@ TM.App = (() => {
       const numeros = partants.filter(p => p.np).map(p => p.numero).join(", ");
       details.push({ txt: `${nbNonPartants} cheval(aux) déclaré(s) non partant(s) par la source (n° ${numeros}) — affiché(s) en rouge, relégué(s) en fin de tableau et exclu(s) de la sélection et des favoris`, erreur: false });
     }
+    if (doublonsEcarter > 0) details.push({ txt: `${doublonsEcarter} doublon(s) de dossard écarté(s) de la source — un même numéro n'est affiché qu'une fois`, erreur: false });
     if (sansCitation > 0) details.push({ txt: `${sansCitation} cheval(aux) non cité(s) dans la revue de presse — affiché(s) 0`, erreur: false });
     if (sansSexeAge > 0) details.push({ txt: `${sansSexeAge} cheval(aux) sans Sexe/Âge (fiche indisponible)`, erreur: false });
     if (sansSorties > 0 && sansSorties <= nb) details.push({ txt: `${sansSorties} cheval(aux) sans dernières sorties exploitables`, erreur: false });
@@ -786,7 +788,7 @@ TM.App = (() => {
       }
       afficherArriveeProchaine(course);
       afficherHandicap(course);
-      afficherRapport(partants, statuts, erreurs);
+      afficherRapport(partants, statuts, erreurs, course);
       majSources(statuts, false);
       $("heure-synchro").textContent = new Date().toLocaleTimeString("fr-FR");
     } catch (e) {
