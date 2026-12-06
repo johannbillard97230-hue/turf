@@ -18,7 +18,8 @@ TM.App = (() => {
     partantsTries: [],
     chargementEnCours: false,
     favoris: new Set(),
-    plat: false // course de plat : la colonne Déferrage affiche la corde
+    plat: false, // course de plat : la colonne Déferrage affiche la corde
+    hippodromeCourse: null // hippodrome de la course analysée (coloration des dates de sorties)
   };
 
   /* ---------- Sélection (session du navigateur) ---------- */
@@ -179,6 +180,7 @@ TM.App = (() => {
 
   function afficherCourse(course, partants) {
     if (!course) return;
+    etat.hippodromeCourse = course.hippodrome || null;
 
     /* ---------- Cote de référence (« cote du matin ») ----------
        Premier relevé valide enregistré pour cette course sur ce
@@ -409,6 +411,30 @@ TM.App = (() => {
     return "place";
   }
 
+  /* Comparaison d'hippodromes : même convention que sources.js
+     (cleNom + tolérance d'inclusion — « VINCENNES » ≡ « PARIS-VINCENNES »).
+     Aucune donnée n'est déduite : si l'hippodrome de la course ou de la
+     sortie est absent (N/D), pas de coloration. */
+  function memeHippodromeQueCourse(hipSortie) {
+    if (!etat.hippodromeCourse || !hipSortie) return false;
+    const cleJour = TM.Sources.cleNom(etat.hippodromeCourse);
+    const cleSortie = TM.Sources.cleNom(hipSortie);
+    if (!cleJour || !cleSortie) return false;
+    return cleSortie === cleJour || cleJour.includes(cleSortie) || cleSortie.includes(cleJour);
+  }
+
+  /* Date mise en couleur quand la sortie est un top-5 (1er à 5ème)
+     sur l'hippodrome de la course analysée — repère visuel des
+     performances sur la piste du jour. La couleur reprend celle de
+     la place (p1 vert → p5 rose). Renvoie la classe CSS de la date
+     (« sortie-date p3 ») ou « sortie-date » seule. */
+  function classeDateSortie(s) {
+    const m = String(s.place || "").match(/^(\d+)/);
+    const top5 = m && parseInt(m[1], 10) >= 1 && parseInt(m[1], 10) <= 5;
+    if (top5 && memeHippodromeQueCourse(s.hippodrome)) return "sortie-date p" + m[1];
+    return "sortie-date";
+  }
+
   function renduSorties(p) {
     // Sorties construites sur la musique de la fiche, enrichies par le
     // tableau des performances (voir sources.js) — date/lieu absents
@@ -419,11 +445,13 @@ TM.App = (() => {
     if (!sorties.length) return afficheND();
     return sorties.map(s => {
       const cls = classePlace(s.place);
+      const clsDate = classeDateSortie(s);
+      const titreDate = clsDate !== "sortie-date" ? ` title="Top-5 sur l'hippodrome de la course du jour"` : "";
       const date = s.date || "N/D";
       const hip = s.hippodrome || "N/D";
       const course = s.course ? ` — ${echappe(s.course)}` : "";
       const titre = `${echappe(s.place)} · ${echappe(date)} · ${echappe(hip)}${course}`;
-      return `<span class="sortie" title="${titre}"><span class="${cls}">${echappe(s.place)}</span> · ${echappe(date)} · ${echappe(hip)}${course}</span>`;
+      return `<span class="sortie" title="${titre}"><span class="${cls}">${echappe(s.place)}</span> · <span class="${clsDate}"${titreDate}>${echappe(date)}</span> · ${echappe(hip)}${course}</span>`;
     }).join("");
   }
 
@@ -717,6 +745,23 @@ TM.App = (() => {
       if (d.erreur) li.classList.add("erreur");
       ul.appendChild(li);
     }
+
+    programmerMasquageRapport();
+  }
+
+  /* Le rapport de récupération s'efface automatiquement 3 secondes
+     après chaque actualisation (fondu 0,6 s puis retrait du flux).
+     Le minuteur est réinitialisé à chaque nouvel affichage. */
+  let minuteurRapport = null;
+  function programmerMasquageRapport() {
+    if (minuteurRapport) clearTimeout(minuteurRapport);
+    const carte = $("rapport-card");
+    if (!carte) return;
+    carte.classList.remove("rapport-masque", "rapport-estompe");
+    minuteurRapport = setTimeout(() => {
+      carte.classList.add("rapport-estompe");
+      setTimeout(() => carte.classList.add("rapport-masque"), 600);
+    }, 3000);
   }
 
   /* ---------- Actualisation ---------- */

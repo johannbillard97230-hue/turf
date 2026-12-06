@@ -13,6 +13,9 @@ sélection personnelle de 8 chevaux.
   (elle disparaît à la fermeture de l'onglet).
 - Aucune donnée n'est fabriquée ni modifiée : une information indisponible
   affiche **N/D** ; un cheval « non cité » dans la revue de presse affiche **0**.
+- Le **rapport de récupération** s'efface automatiquement **3 secondes**
+  après chaque actualisation (fondu puis disparition) ; il réapparaît à
+  l'actualisation suivante.
 - Sur mobile (≤ 880 px), le bandeau des états des sources est repliable
   (« Réduire / Afficher les états ») pour dégager l'écran vers la course et
   les chevaux ; développé par défaut, l'état est conservé en mémoire pendant
@@ -182,7 +185,11 @@ d'égalité. Jamais de tri sur les cotes.
   reconstruites sur la musique de la fiche (voir plus haut) : la place vient
   de la musique publiée, la date et l'hippodrome du tableau des
   performances uniquement lorsque le rattachement est certain — sinon
-  `N/D`. Le classement reste celui
+  `N/D`. **Date en couleur** : quand une sortie est un top-5 (1er à
+  5ème) sur l'hippodrome de la course analysée, sa date reprend la
+  couleur de la place — repère immédiat des performances sur la piste
+  du jour (comparaison sur le nom d'hippodrome publié, jamais déduite ;
+  pas de coloration si l'hippodrome est `N/D`). Le classement reste celui
   de la valeur décroissante (la colonne « Rang » a été retirée).
 - **Colonne Déferrage** : déferrage de la course du jour — `D4` (déferré des 4),
   `DA` (antérieur), `DP` (postérieur), `—` (non déferré), `N/D` si la source
