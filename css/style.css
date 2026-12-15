@@ -540,6 +540,7 @@ body {
   border-color: var(--emeraude);
 }
 
+.selection-note { margin: 10px 0 0; color: var(--texte-faible); font-size: 0.82rem; line-height: 1.45; }
 .selection-vide { margin: 10px 0 0; color: var(--texte-faible); font-size: 0.88rem; }
 
 .selection-liste {

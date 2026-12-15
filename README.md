@@ -3,7 +3,9 @@
 Application web personnelle d'analyse hippique : partants du Quinté+ du jour
 classés par **valeur décroissante** (valeur propriétaire pronostics-turf.info,
 reprise à l'identique), citations de la revue de presse, statistiques et
-sélection personnelle de 8 chevaux.
+sélection de 8 chevaux — désormais **calculée automatiquement** à chaque
+actualisation (pronostic automatique, voir plus bas), ajustable manuellement
+jusqu'à l'actualisation suivante.
 
 ## Principes
 
@@ -200,11 +202,29 @@ d'égalité. Jamais de tri sur les cotes.
   `N/D` si indisponible. **En course de haies**, la colonne « Corde »
   affiche `N/D` : il n'y a pas de numéros à la corde.
 - **Favori** : le cheval à la plus faible cote actuelle (donnée réelle des
-  relevés PMU/Canalturf) est marqué d'un badge « ★ Favori » et ajouté
-  automatiquement à la sélection des 8 dès que les cotes sont publiées
-  (ex æquo : tous les chevaux à la cote minimale). Un retrait manuel est
-  respecté jusqu'à la fin de la session. Sans cotes : aucun favori. Les
-  cotes ne modifient jamais le classement par valeur.
+  relevés PMU/Canalturf) est marqué d'un badge « ★ Favori » et placé en
+  **position n°1 du pronostic automatique** (ex æquo : par dossard
+  croissant). Sans cotes : aucun favori. Les cotes ne modifient jamais le
+  classement par valeur.
+- **Pronostic automatique (8 chevaux)** : la carte « Mes 8 chevaux » est
+  **entièrement recalculée à chaque actualisation** (bouton « Rafraîchir »
+  et chargement initial), dans cet ordre strict, sans jamais reprendre un
+  numéro déjà choisi :
+  1. **n°1** — le favori (plus faible cote actuelle) ;
+  2. **n°2 à n°4** — le meilleur **profil combiné** valeur + citations +
+     taux de réussite : sur chaque critère, les chevaux sont rangés (1 =
+     meilleur, ex æquo à égalité, donnée absente reléguée en queue — jamais
+     fabriquée), les rangs sont additionnés et les 3 plus petites sommes
+     sont retenues (égalité → dossard croissant) ;
+  3. **n°5 à n°8** — les **outsiders à cote actuelle ≥ 20**, rangés par le
+     combiné citations hautes + **variation la plus négative** depuis la
+     cote matin (même méthode de somme de rangs). **Repli** : si moins de
+     4 chevaux atteignent la cote de 20, le pronostic est complété par les
+     meilleures citations restantes.
+  Ajustable manuellement (cases du tableau) jusqu'à la prochaine
+  actualisation, qui ré-impose le calcul. Aucune valeur n'est fabriquée ;
+  une baisse de cote n'est **jamais** une garantie de performance — c'est
+  un outil d'aide à la sélection, pas une prédiction.
 - **Cote actuelle** : dernière cote PMU relevée par Canalturf (format PMU
   Play : 2,9 / 8,8 / 71 — décimales respectées). L'heure du dernier relevé
   figure dans l'encadré de la course (« Cotes relevées à »). Avant

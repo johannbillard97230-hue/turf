@@ -40,12 +40,9 @@ TM.App = (() => {
     let sel = lireSelection();
     if (sel.includes(numero)) {
       sel = sel.filter(n => n !== numero);
-      // Retrait volontaire du favori : respecté jusqu'à la fin de session
-      if (etat.favoris.has(numero)) sessionStorage.setItem(`${CLE_SESSION}.retire.${numero}`, "1");
     } else {
       if (sel.length >= MAX_SELECTION) return false; // bloqué à 8
       sel.push(numero);
-      sessionStorage.removeItem(`${CLE_SESSION}.retire.${numero}`);
     }
     ecrireSelection(sel);
     majSelectionUI();
@@ -70,23 +67,125 @@ TM.App = (() => {
     return new Set(partants.filter(p => p.coteActuelle === min).map(p => p.numero));
   }
 
-  // Sélection automatique : le favori est ajouté à la sélection (dans
-  // la limite des 8) dès que les cotes sont disponibles. L'utilisateur
-  // peut le retirer manuellement à tout moment — sa décision est
-  // respectée pour la session (le favori n'est pas ré-imposé).
-  function synchroniserFavori(favoris) {
-    if (!favoris.size) return;
-    let sel = lireSelection();
-    let modifie = false;
-    for (const num of favoris) {
-      if (sel.includes(num)) continue;
-      const cleRetrait = `${CLE_SESSION}.retire.${num}`;
-      if (sessionStorage.getItem(cleRetrait)) continue; // retiré volontairement
-      if (sel.length >= MAX_SELECTION) break;
-      sel.push(num);
-      modifie = true;
+  /* ---------- Pronostic automatique (8 chevaux) ----------
+     Recalculé en entier à CHAQUE actualisation (bouton « Rafraîchir »
+     et chargement initial) à partir des données réelles du moment :
+       n°1        : le favori (plus faible cote actuelle — ex æquo par
+                    dossard croissant) ;
+       n°2 à n°4  : le meilleur profil combiné VALEUR + CITATIONS +
+                    TAUX DE RÉUSSITE (somme de rangs, voir ci-dessous) ;
+       n°5 à n°8  : les outsiders à cote actuelle ≥ 20 alliant citations
+                    hautes et plus forte variation à la baisse depuis
+                    la cote matin (somme de rangs citations + variation).
+     Règle de repli : si moins de 4 chevaux atteignent la cote de 20,
+     la fin du pronostic est complétée par les meilleures citations
+     restantes. Unicité stricte : le favori n'est jamais repris, aucun
+     doublon. Données absentes (valeur, citations, taux, cote,
+     variation) : jamais fabriquées — le cheval est relégué en queue
+     du critère concerné (cote absente = exclu du filtre ≥ 20). */
+
+  // Variation depuis la cote matin (référence figée) — même formule
+  // que l'affichage ; null si une des deux cotes manque.
+  function variationCote(p) {
+    const d = p.coteReference, a = p.coteActuelle;
+    if (d == null || a == null || !(d > 0)) return null;
+    return Math.round(((a - d) / d) * 1000) / 10;
+  }
+
+  /* Rangs de compétition (1 = meilleur, ex æquo partagent le rang)
+     sur un critère ; ordre "desc" = le plus grand est le meilleur,
+     "asc" = le plus petit (variation la plus négative en tête).
+     Une valeur absente (null) reçoit le pire rang (nb + 1). */
+  function rangsCritere(partants, lire, ordre) {
+    const signe = ordre === "asc" ? 1 : -1;
+    const tries = [...partants].sort((a, b) => {
+      const va = lire(a), vb = lire(b);
+      if (va == null && vb == null) return a.numero - b.numero;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return (signe * (va - vb)) || (a.numero - b.numero);
+    });
+    const rang = new Map();
+    let precedent, rangCourant = 0, premier = true;
+    tries.forEach((p, i) => {
+      const v = lire(p);
+      if (v == null) { rang.set(p.numero, tries.length + 1); return; }
+      if (premier || v !== precedent) rangCourant = i + 1;
+      rang.set(p.numero, rangCourant);
+      precedent = v;
+      premier = false;
+    });
+    return rang;
+  }
+
+  /* Classement combiné : somme des rangs de chaque critère (la plus
+     petite est la meilleure) ; égalité départagée par dossard
+     croissant — déterministe à données identiques. */
+  function classementCombine(partants, criteres) {
+    const sommes = new Map(partants.map(p => [p.numero, 0]));
+    for (const c of criteres) {
+      const r = rangsCritere(partants, c.lire, c.ordre);
+      for (const p of partants) sommes.set(p.numero, sommes.get(p.numero) + r.get(p.numero));
     }
-    if (modifie) ecrireSelection(sel);
+    return [...partants].sort((a, b) =>
+      (sommes.get(a.numero) - sommes.get(b.numero)) || (a.numero - b.numero));
+  }
+
+  function tauxPourcent(p) {
+    const t = TM.Classement.tauxReussite(p);
+    return t ? t.pourcent : null;
+  }
+
+  /* Pronostic complet : liste ordonnée de dossards (position 1 =
+     favori). Renvoie moins de 8 numéros seulement s'il y a moins de
+     8 partants. */
+  function calculerPronosticAuto(partants) {
+    const pronostic = [];
+    const pris = new Set();
+    const prendre = numero => {
+      if (pronostic.length >= MAX_SELECTION || pris.has(numero)) return false;
+      pris.add(numero);
+      pronostic.push(numero);
+      return true;
+    };
+    const restants = () => partants.filter(p => !pris.has(p.numero));
+
+    // n°1 : favori (ex æquo éventuels par dossard croissant)
+    const favoris = [...numerosFavoris(partants)].sort((a, b) => a - b);
+    for (const num of favoris) prendre(num);
+
+    // n°2 à n°4 (3 chevaux) : profil combiné valeur + citations + taux.
+    // Sans favori déterminable (cotes non publiées), le bloc monte à 4
+    // pour viser malgré tout un pronostic de 8.
+    const nbBloc1 = Math.max(0, MAX_SELECTION - favoris.length - 4);
+    if (nbBloc1 > 0) {
+      const combines = classementCombine(restants(), [
+        { lire: p => p.valeur, ordre: "desc" },
+        { lire: p => p.citations, ordre: "desc" },
+        { lire: tauxPourcent, ordre: "desc" }
+      ]);
+      for (const p of combines.slice(0, nbBloc1)) prendre(p.numero);
+    }
+
+    // n°5 à n°8 (4 chevaux) : outsiders à cote actuelle ≥ 20, citations
+    // hautes + plus forte variation à la baisse depuis la cote matin.
+    let nbBloc2 = MAX_SELECTION - pronostic.length;
+    if (nbBloc2 > 0) {
+      const outsiders = restants().filter(p => p.coteActuelle != null && p.coteActuelle >= 20);
+      const tries = classementCombine(outsiders, [
+        { lire: p => p.citations, ordre: "desc" },
+        { lire: variationCote, ordre: "asc" }
+      ]);
+      for (const p of tries.slice(0, nbBloc2)) prendre(p.numero);
+      // Repli : moins de 4 outsiders → meilleures citations restantes.
+      if (pronostic.length < MAX_SELECTION) {
+        const repli = restants().sort((a, b) =>
+          ((b.citations == null ? -Infinity : b.citations) - (a.citations == null ? -Infinity : a.citations))
+          || (a.numero - b.numero));
+        for (const p of repli) prendre(p.numero);
+      }
+    }
+    return pronostic;
   }
 
   function majSelectionUI() {
@@ -558,11 +657,11 @@ TM.App = (() => {
     const citMax = Math.max(...partantsTries.map(p => p.citations == null ? 0 : p.citations), 0);
     const distinctions = calculDistinctions(partantsTries);
 
-    // Favori (plus faible cote actuelle) : mis en évidence et ajouté
-    // automatiquement à la sélection (dans la limite des 8, sans
-    // ré-imposer un favori retiré volontairement).
+    // Favori (plus faible cote actuelle) mis en évidence, puis
+    // pronostic automatique des 8 chevaux entièrement recalculé à
+    // chaque actualisation (voir calculerPronosticAuto).
     etat.favoris = numerosFavoris(partantsTries);
-    synchroniserFavori(etat.favoris);
+    ecrireSelection(calculerPronosticAuto(partantsTries));
 
     partantsTries.forEach((p, i) => {
       const dist = distinctions(p);
@@ -834,5 +933,5 @@ TM.App = (() => {
   }
 
   document.addEventListener("DOMContentLoaded", init);
-  return { actualiser };
+  return { actualiser, calculerPronosticAuto };
 })();
