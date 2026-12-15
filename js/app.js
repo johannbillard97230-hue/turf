@@ -74,15 +74,14 @@ TM.App = (() => {
                     dossard croissant) ;
        n°2 à n°4  : le meilleur profil combiné VALEUR + CITATIONS +
                     TAUX DE RÉUSSITE (somme de rangs, voir ci-dessous) ;
-       n°5 à n°8  : les outsiders à cote actuelle ≥ 20 alliant citations
-                    hautes et plus forte variation à la baisse depuis
-                    la cote matin (somme de rangs citations + variation).
-     Règle de repli : si moins de 4 chevaux atteignent la cote de 20,
-     la fin du pronostic est complétée par les meilleures citations
-     restantes. Unicité stricte : le favori n'est jamais repris, aucun
-     doublon. Données absentes (valeur, citations, taux, cote,
-     variation) : jamais fabriquées — le cheval est relégué en queue
-     du critère concerné (cote absente = exclu du filtre ≥ 20). */
+       n°5 à n°8  : tous les chevaux encore non sélectionnés (aucun
+                    filtre de cote), classés par le combiné citations
+                    hautes + plus forte variation à la baisse depuis la
+                    cote matin (somme de rangs citations + variation) —
+                    n°5 = meilleur score, puis ordre décroissant.
+     Unicité stricte : le favori n'est jamais repris, aucun doublon.
+     Données absentes (valeur, citations, taux, variation) : jamais
+     fabriquées — le cheval est relégué en queue du critère concerné. */
 
   // Variation depuis la cote matin (référence figée) — même formule
   // que l'affichage ; null si une des deux cotes manque.
@@ -167,23 +166,17 @@ TM.App = (() => {
       for (const p of combines.slice(0, nbBloc1)) prendre(p.numero);
     }
 
-    // n°5 à n°8 (4 chevaux) : outsiders à cote actuelle ≥ 20, citations
-    // hautes + plus forte variation à la baisse depuis la cote matin.
-    let nbBloc2 = MAX_SELECTION - pronostic.length;
+    // n°5 à n°8 (4 chevaux) : tous les chevaux restants, sans condition
+    // de cote — combiné citations hautes + plus forte variation à la
+    // baisse depuis la cote matin ; n°5 = meilleur score, puis ordre
+    // décroissant.
+    const nbBloc2 = MAX_SELECTION - pronostic.length;
     if (nbBloc2 > 0) {
-      const outsiders = restants().filter(p => p.coteActuelle != null && p.coteActuelle >= 20);
-      const tries = classementCombine(outsiders, [
+      const tries = classementCombine(restants(), [
         { lire: p => p.citations, ordre: "desc" },
         { lire: variationCote, ordre: "asc" }
       ]);
       for (const p of tries.slice(0, nbBloc2)) prendre(p.numero);
-      // Repli : moins de 4 outsiders → meilleures citations restantes.
-      if (pronostic.length < MAX_SELECTION) {
-        const repli = restants().sort((a, b) =>
-          ((b.citations == null ? -Infinity : b.citations) - (a.citations == null ? -Infinity : a.citations))
-          || (a.numero - b.numero));
-        for (const p of repli) prendre(p.numero);
-      }
     }
     return pronostic;
   }

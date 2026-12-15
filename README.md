@@ -216,11 +216,10 @@ d'égalité. Jamais de tri sur les cotes.
      meilleur, ex æquo à égalité, donnée absente reléguée en queue — jamais
      fabriquée), les rangs sont additionnés et les 3 plus petites sommes
      sont retenues (égalité → dossard croissant) ;
-  3. **n°5 à n°8** — les **outsiders à cote actuelle ≥ 20**, rangés par le
-     combiné citations hautes + **variation la plus négative** depuis la
-     cote matin (même méthode de somme de rangs). **Repli** : si moins de
-     4 chevaux atteignent la cote de 20, le pronostic est complété par les
-     meilleures citations restantes.
+  3. **n°5 à n°8** — **tous les chevaux restants** (aucune condition de
+     cote), rangés par le combiné citations hautes + **variation la plus
+     négative** depuis la cote matin (même méthode de somme de rangs) ;
+     n°5 = meilleur score, puis ordre décroissant jusqu'au n°8.
   Ajustable manuellement (cases du tableau) jusqu'à la prochaine
   actualisation, qui ré-impose le calcul. Aucune valeur n'est fabriquée ;
   une baisse de cote n'est **jamais** une garantie de performance — c'est
