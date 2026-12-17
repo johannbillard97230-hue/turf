@@ -126,6 +126,19 @@ TM.Public = (() => {
     }
   }
 
+  /* Prochaine course : heure lue telle que publiée (sans conversion
+     de fuseau), avec la date réelle de la course — repli sur le
+     libellé du jour si la date est absente, jamais de date devinée. */
+  function afficherProchaine(course) {
+    const pro = course && course.prochaineCourse;
+    $("prochaine-heure").textContent = pro && pro.heure ? pro.heure : "N/D";
+    const bits = [];
+    if (pro && pro.dateTexte) bits.push(pro.dateTexte);
+    else if (pro && pro.jour) bits.push(pro.jour.charAt(0).toUpperCase() + pro.jour.slice(1));
+    if (pro && pro.nom) bits.push(pro.nom);
+    $("prochaine-nom").textContent = bits.length ? bits.join(" — ") : (pro ? "—" : "Indisponible");
+  }
+
   async function actualiser() {
     if (chargementEnCours) return;
     chargementEnCours = true;
@@ -142,6 +155,7 @@ TM.Public = (() => {
       preparerCotesReference(course, partants);
       afficherSelection(partants);
       afficherArrivee(course);
+      afficherProchaine(course);
     } catch {
       $("selection-indispo").hidden = false;
       $("selection-vide").hidden = true;

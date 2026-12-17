@@ -1183,3 +1183,8 @@ tr[data-rang="3"] .valeur-chiffre { text-shadow: 0 0 16px rgba(242, 194, 48, 0.4
 @media (max-width: 880px) {
   .arrivee-publique .arrivee-liste { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* Prochaine course sur la page publique (entre arrivée et sélection) */
+.prochaine-publique { margin-top: 18px; }
+.prochaine-publique h2 { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.prochaine-publique .prochaine-heure { font-size: 2.2rem; }
