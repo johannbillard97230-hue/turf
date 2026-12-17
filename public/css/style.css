@@ -1175,3 +1175,11 @@ tr[data-rang="3"] .valeur-chiffre { text-shadow: 0 0 16px rgba(242, 194, 48, 0.4
 }
 
 .connexion-btn { width: 100%; justify-content: center; margin-top: 18px; }
+
+/* Arrivée du Quinté+ sur la page publique */
+.arrivee-publique { margin-top: 18px; }
+.arrivee-publique h2 { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+.arrivee-publique h2 .icon { color: var(--emeraude); width: 18px; height: 18px; }
+@media (max-width: 880px) {
+  .arrivee-publique .arrivee-liste { grid-template-columns: repeat(2, 1fr); }
+}

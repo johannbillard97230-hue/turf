@@ -15,6 +15,20 @@ TM.Public = (() => {
 
   const $ = id => document.getElementById(id);
   let chargementEnCours = false;
+  let compteurEtapes = 0;
+
+  /* Messages de chargement : jamais le nom des sources — simple
+     compteur d'étapes (« Étape 3 sur 12… »). Le décompte exact
+     dépend de la course (fiches présentes ou non, corde, handicap) :
+     le total est réévalué à chaque nouvelle étape et ne recule
+     jamais. */
+  const TOTAL_MIN = 9;
+  let totalEstime = TOTAL_MIN;
+  function etapePublique() {
+    compteurEtapes++;
+    totalEstime = Math.max(totalEstime, compteurEtapes);
+    $("loader-text").textContent = `Étape ${compteurEtapes} sur ${totalEstime}…`;
+  }
 
   /* Cote de référence (« cote du matin ») : même enregistrement figé
      que dans l'espace admin (TM.CotesRef — écriture unique, jamais
@@ -73,6 +87,45 @@ TM.Public = (() => {
     vide.hidden = pronostic.length > 0;
   }
 
+  /* Arrivée du Quinté+ (8 premiers, donnée réelle déjà chargée par le
+     moteur — aucune requête supplémentaire, rien de reconstitué). */
+  function echappe(txt) {
+    const d = document.createElement("div");
+    d.textContent = txt == null ? "" : String(txt);
+    return d.innerHTML;
+  }
+
+  function classePlaceArrivee(place) {
+    return place >= 1 && place <= 5 ? "place p" + place : "place";
+  }
+
+  function afficherArrivee(course) {
+    const meta = $("arrivee-meta");
+    const liste = $("arrivee-liste");
+    const nd = $("arrivee-nd");
+    liste.innerHTML = "";
+
+    const arr = course && course.arriveeDerniere;
+    if (arr && arr.arrivee && arr.arrivee.length) {
+      const morceaux = [];
+      if (arr.dateTexte) morceaux.push(arr.dateTexte);
+      if (arr.nom) morceaux.push(arr.nom);
+      if (arr.hippodrome) morceaux.push(arr.hippodrome);
+      meta.textContent = morceaux.join(" — ") || "—";
+      nd.hidden = true;
+      for (const c of arr.arrivee) {
+        const li = document.createElement("li");
+        li.innerHTML = `<span class="${classePlaceArrivee(c.place)}">${c.place}${c.place === 1 ? "er" : "e"}</span>`
+          + `<span class="arr-num">${c.numero}</span>`
+          + `<span class="arr-nom">${echappe(c.nom)}</span>`;
+        liste.appendChild(li);
+      }
+    } else {
+      meta.textContent = "—";
+      nd.hidden = false;
+    }
+  }
+
   async function actualiser() {
     if (chargementEnCours) return;
     chargementEnCours = true;
@@ -80,13 +133,15 @@ TM.Public = (() => {
     const btn = $("btn-actualiser");
     btn.disabled = true;
     btn.classList.add("charge");
+    compteurEtapes = 0;
+    totalEstime = TOTAL_MIN;
     $("loader").hidden = false;
-    const etape = txt => { $("loader-text").textContent = txt; };
 
     try {
-      const { course, partants } = await TM.Sources.actualiserTout(etape);
+      const { course, partants } = await TM.Sources.actualiserTout(etapePublique);
       preparerCotesReference(course, partants);
       afficherSelection(partants);
+      afficherArrivee(course);
     } catch {
       $("selection-indispo").hidden = false;
       $("selection-vide").hidden = true;
