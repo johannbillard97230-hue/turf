@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TURFMETRICS PRO — La sélection de 8 chevaux pour le Quinté+ du jour.">
+<title>TURFMETRICS PRO — Mes 8 chevaux</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232ea87a'/%3E%3Cpath d='M32 8l18 7v13c0 12-7.5 21-18 28C21.5 49 14 40 14 28V15z' fill='none' stroke='%23041f14' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M23 32l7 7 12-13' fill='none' stroke='%23041f14' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-publique">
+
+<header class="topbar">
+  <div class="topbar-inner">
+
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="12" fill="#2ea87a"/>
+        <path d="M32 8l18 7v13c0 12-7.5 21-18 28C21.5 49 14 40 14 28V15z" fill="none" stroke="#041f14" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M23 32l7 7 12-13" fill="none" stroke="#041f14" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">TURFMETRICS <em>PRO</em></span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="btn-actualiser" class="btn-rafraichir" type="button">
+        <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17.65 6.35A8 8 0 1 0 20 12h-2a6 6 0 1 1-1.76-4.24L13 11h7V4z" fill="currentColor"/></svg>
+        <span>Rafraîchir</span>
+      </button>
+    </div>
+
+  </div>
+</header>
+
+<main class="container container-public">
+
+  <!-- Chargement -->
+  <div id="loader" class="loader" hidden>
+    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+    <p id="loader-text">Chargement…</p>
+  </div>
+
+  <!-- Mes 8 chevaux -->
+  <section class="card selection-card selection-publique" aria-labelledby="titre-selection">
+    <div class="selection-head">
+      <h2 id="titre-selection">
+        <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" fill="currentColor"/></svg>
+        Mes 8 chevaux
+      </h2>
+      <span class="compteur" id="compteur">0/8</span>
+    </div>
+    <p class="selection-vide" id="selection-vide">Chargement de la sélection du jour…</p>
+    <ul class="selection-liste" id="selection-liste"></ul>
+    <p class="selection-indispo" id="selection-indispo" hidden>Sélection momentanément indisponible — réessayez dans quelques instants.</p>
+  </section>
+
+  <p class="lien-admin-wrap"><a class="lien-admin" href="connexion.html">Accès administrateur</a></p>
+
+</main>
+
+<script src="js/sources.js"></script>
+<script src="js/cotesref.js"></script>
+<script src="js/classement.js"></script>
+<script src="js/pronostic.js"></script>
+<script src="js/public.js"></script>
+</body>
+</html>

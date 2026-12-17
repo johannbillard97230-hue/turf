@@ -1,18 +1,30 @@
 # TURFMETRICS PRO
 
-Application web personnelle d'analyse hippique : partants du Quinté+ du jour
-classés par **valeur décroissante** (valeur propriétaire pronostics-turf.info,
-reprise à l'identique), citations de la revue de presse, statistiques et
-sélection de 8 chevaux — désormais **calculée automatiquement** à chaque
-actualisation (pronostic automatique, voir plus bas), ajustable manuellement
-jusqu'à l'actualisation suivante.
+Application web personnelle d'analyse hippique, organisée en **deux espaces** :
+
+- un **espace public** épuré (visiteurs) : le nom TURFMETRICS PRO, la carte
+  « MES 8 CHEVAUX » (les 8 chevaux sélectionnés, numéros et noms) et le
+  bouton « RAFRAÎCHIR » — rien d'autre n'est affiché (aucune source,
+  aucune méthode, aucun texte technique) ;
+- un **espace administrateur** (propriétaire) : le tableau d'analyse
+  complet, protégé par un **mot de passe vérifié côté serveur**
+  (variable d'environnement Netlify — voir « Accès administrateur »).
+
+Partants du Quinté+ du jour classés par **valeur décroissante** (valeur
+propriétaire pronostics-turf.info, reprise à l'identique), citations de la
+revue de presse, statistiques et sélection de 8 chevaux — **calculée
+automatiquement** à chaque actualisation (pronostic automatique, voir plus
+bas), ajustable manuellement dans l'espace admin jusqu'à l'actualisation
+suivante.
 
 ## Principes
 
-- 100 % statique : aucune base de données, aucun compte, aucun historique.
-- Les données sont récupérées à la demande (bouton « Rafraîchir les données »
-  et à l'ouverture). La sélection des 8 chevaux vit en `sessionStorage`
-  (elle disparaît à la fermeture de l'onglet).
+- Aucune base de données, aucun compte utilisateur, aucun historique.
+  Le mot de passe administrateur est vérifié côté serveur (variable
+  d'environnement) ; la session est un cookie signé, rien n'est stocké.
+- Les données sont récupérées à la demande (bouton « Rafraîchir »
+  et à l'ouverture). Dans l'espace admin, la sélection des 8 chevaux vit
+  en `sessionStorage` (elle disparaît à la fermeture de l'onglet).
 - Aucune donnée n'est fabriquée ni modifiée : une information indisponible
   affiche **N/D** ; un cheval « non cité » dans la revue de presse affiche **0**.
 - Le **rapport de récupération** s'efface automatiquement **3 secondes**
@@ -139,16 +151,54 @@ chevaux sont strictement inchangés — le module peut justement les
 contredire (ex. la plus haute valeur du handicap n'est pas favorable sur un
 sprint).
 
+## Accès administrateur (mot de passe côté serveur)
+
+Le tableau d'analyse n'est **pas** un fichier statique : il est servi par la
+fonction Netlify `admin`, qui n'ouvre l'accès qu'avec un **cookie de
+session signé** délivré après vérification du mot de passe — la page
+`/prive/` n'existe pas dans le site publié et le HTML de l'espace admin
+n'est jamais renvoyé sans cookie valide.
+
+1. **Définir le mot de passe** dans l'interface Netlify :
+   *Site configuration → Environment variables → Add a variable* :
+   - clé : `ADMIN_MDP`
+   - valeur : le mot de passe de votre choix (un seul accès administrateur).
+2. La variable est lue uniquement par les fonctions `auth` et `admin` :
+   elle n'apparaît dans **aucun** fichier servi au navigateur.
+3. Connexion : page `connexion.html` (lien discret « Accès administrateur »
+   en bas de la page publique) → la fonction `auth` compare le mot de passe
+   côté serveur et pose un cookie `tm_admin` **HttpOnly + Secure +
+   SameSite=Lax** (signature HMAC-SHA256, expiration 12 h). Le tableau
+   d'analyse s'ouvre ensuite normalement.
+4. Déconnexion : bouton « Déconnexion » de la barre admin (fonction `auth`
+   avec `?deconnexion=1`) — le cookie est effacé et l'accès est refermé.
+5. Sans `ADMIN_MDP` configurée, la fonction `auth` répond **503** : l'accès
+   est refusé — aucun contournement par défaut.
+
+**Vercel** : la page publique et le proxy fonctionnent (`public/` est le
+répertoire statique par défaut) ; la protection par mot de passe est
+implémentée pour **Netlify** uniquement dans cette version.
+
 ## Déploiement (Netlify ou Vercel)
 
 Le dossier est prêt tel quel — **aucune étape de build**.
 
 - **Netlify** : glisser-déposer le dossier sur app.netlify.com/drop
-  (ou `netlify deploy`). `netlify.toml` déclare déjà la fonction proxy.
-- **Vercel** : `vercel` à la racine. La fonction `api/proxy.js` est détectée
-  automatiquement.
+  (ou `netlify deploy`). `netlify.toml` publie `public/`, déclare les
+  fonctions et redirige `/admin/*` vers la fonction de garde.
+- **Vercel** : `vercel` à la racine (espace public uniquement — voir
+  « Accès administrateur »).
 
-La micro-fonction proxy (`netlify/functions/proxy.js` / `api/proxy.js`) relaie
+Les micro-fonctions (`netlify/functions/`) :
+
+| Fonction | Rôle |
+|---|---|
+| `proxy.js` | relais GET vers les sources hippiques autorisées (CORS + anti-bot YOORhosting) — inchangée |
+| `auth.js` | vérification du mot de passe côté serveur, délivrance/effacement du cookie de session signé |
+| `admin.js` | garde de l'espace administrateur : sert `/prive/` uniquement avec un cookie valide, sinon redirection vers la connexion |
+| `jeton.js` | signature et vérification HMAC du jeton de session (partagé) |
+
+Le proxy (`netlify/functions/proxy.js` / `api/proxy.js`) relaie
 uniquement des GET vers les domaines autorisés (pronostics-turf.info,
 Canalturf, turf-fr.com) afin de contourner le blocage CORS du navigateur.
 Sans elle, l'accès direct est bloqué par le navigateur.
@@ -156,12 +206,23 @@ Sans elle, l'accès direct est bloqué par le navigateur.
 ## Structure
 
 ```
-index.html                  application (page unique)
-css/style.css               identité visuelle
-js/sources.js               connecteurs + parseurs (aucune donnée inventée)
-js/classement.js            tri verrouillé — valeur décroissante
-js/app.js                   orchestration, sélection 8 chevaux, rapport
-netlify/functions/proxy.js  proxy Netlify
+public/                     espace PUBLIC (répertoire publié par Netlify)
+  index.html                page publique épurée (MES 8 CHEVAUX + RAFRAÎCHIR)
+  connexion.html            page de connexion administrateur
+  css/style.css             identité visuelle (partagée)
+  js/sources.js             connecteurs + parseurs (aucune donnée inventée)
+  js/cotesref.js            référence de cote figée (stockage local)
+  js/classement.js          tri verrouillé — valeur décroissante
+  js/pronostic.js           calcul du pronostic des 8 chevaux (méthode propriétaire)
+  js/public.js              orchestration de la page publique
+prive/                      espace ADMINISTRATEUR (servi par la fonction, jamais publié)
+  admin.html                tableau d'analyse complet
+  admin-app.js              orchestration admin (sélection, rapport, affichages)
+netlify/functions/
+  proxy.js                  proxy des sources (existant, inchangé)
+  auth.js                   authentification (ADMIN_MDP côté serveur)
+  admin.js                  garde de l'espace administrateur
+  jeton.js                  jeton de session signé (HMAC-SHA256)
 api/proxy.js                proxy Vercel
 ```
 

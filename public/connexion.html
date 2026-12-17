@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TURFMETRICS PRO — Accès administrateur</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232ea87a'/%3E%3Cpath d='M32 8l18 7v13c0 12-7.5 21-18 28C21.5 49 14 40 14 28V15z' fill='none' stroke='%23041f14' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M23 32l7 7 12-13' fill='none' stroke='%23041f14' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-connexion">
+
+<main class="connexion-main">
+  <form class="card connexion-card" id="form-connexion" autocomplete="off">
+    <div class="brand connexion-brand">
+      <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="12" fill="#2ea87a"/>
+        <path d="M32 8l18 7v13c0 12-7.5 21-18 28C21.5 49 14 40 14 28V15z" fill="none" stroke="#041f14" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M23 32l7 7 12-13" fill="none" stroke="#041f14" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">TURFMETRICS <em>PRO</em></span>
+        <span class="brand-sub">Espace administrateur</span>
+      </div>
+    </div>
+
+    <label class="connexion-label" for="champ-mdp">Mot de passe</label>
+    <input class="connexion-champ" id="champ-mdp" name="motdepasse" type="password" required autofocus>
+    <p class="connexion-erreur" id="connexion-erreur" hidden></p>
+    <button class="btn-rafraichir connexion-btn" id="btn-connexion" type="submit">
+      <span>Accéder au tableau d'analyse</span>
+    </button>
+    <p class="lien-admin-wrap"><a class="lien-admin" href="/">Retour à la page publique</a></p>
+  </form>
+</main>
+
+<script>
+document.getElementById("form-connexion").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const champ = document.getElementById("champ-mdp");
+  const erreur = document.getElementById("connexion-erreur");
+  const btn = document.getElementById("btn-connexion");
+  erreur.hidden = true;
+  btn.disabled = true;
+  try {
+    const r = await fetch("/.netlify/functions/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ motDePasse: champ.value })
+    });
+    if (r.ok) { window.location.href = "/admin/"; return; }
+    if (r.status === 401) { erreur.textContent = "Mot de passe incorrect."; }
+    else if (r.status === 503) { erreur.textContent = "Accès non configuré — la variable d'environnement du mot de passe est absente côté hébergement."; }
+    else { erreur.textContent = "Erreur de connexion (" + r.status + ") — réessayez."; }
+  } catch {
+    erreur.textContent = "Serveur injoignable — vérifiez votre connexion puis réessayez.";
+  }
+  erreur.hidden = false;
+  champ.value = "";
+  champ.focus();
+  btn.disabled = false;
+});
+</script>
+</body>
+</html>

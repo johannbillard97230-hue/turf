@@ -1,7 +1,32 @@
 # TURFMETRICS PRO — configuration Netlify
-# Site statique + une micro-fonction proxy. Aucune étape de build.
+# Site statique (répertoire public/) + fonctions :
+#   - proxy   : relais des sources hippiques (existant, inchangé) ;
+#   - auth    : vérification du mot de passe côté serveur (variable
+#               d'environnement ADMIN_MDP — Site configuration →
+#               Environment variables) et délivrance du cookie de
+#               session signé ;
+#   - admin   : garde de l'espace administrateur — sert les pages de
+#               /prive uniquement avec un cookie valide.
+# Aucune étape de build.
 
 [build]
-  publish = "."
+  publish = "public"
   functions = "netlify/functions"
   command = ""
+
+[functions]
+  # Les pages de l'espace administrateur sont embarquées dans la
+  # fonction (hors du site public) : elles ne sont servies qu'après
+  # vérification du mot de passe côté serveur.
+  included_files = ["prive/**"]
+
+# Espace administrateur protégé par la fonction « admin ».
+[[redirects]]
+  from = "/admin"
+  to = "/.netlify/functions/admin"
+  status = 200
+
+[[redirects]]
+  from = "/admin/*"
+  to = "/.netlify/functions/admin/:splat"
+  status = 200
