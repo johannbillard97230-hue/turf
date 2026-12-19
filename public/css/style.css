@@ -562,6 +562,43 @@ body {
   font-weight: 700; font-size: 1.05rem;
   color: var(--dore);
 }
+
+/* Groupes du pronostic des 8 chevaux — repères visuels partagés
+   (espace admin + espace public) :
+   n°1 = FAVORI (doré, étoile) · n°2-4 = FIABLES (émeraude) ·
+   n°5-8 = OUTSIDERS (turquoise). */
+.jeton.groupe-favori {
+  background: rgba(242, 194, 48, 0.14);
+  border: 2px solid var(--dore);
+  box-shadow: 0 0 14px rgba(242, 194, 48, 0.22);
+}
+.jeton.groupe-favori .jeton-etoile {
+  color: var(--dore);
+  font-size: 1rem; line-height: 1;
+}
+.jeton.groupe-fiable {
+  background: rgba(61, 220, 151, 0.13);
+  border-color: var(--emeraude);
+}
+.jeton.groupe-fiable .jeton-num { color: var(--emeraude); }
+.jeton.groupe-outsider {
+  background: rgba(64, 196, 216, 0.12);
+  border-color: var(--turquoise-sombre);
+}
+.jeton.groupe-outsider .jeton-num { color: var(--turquoise); }
+
+/* Petites étiquettes de groupe (espace public : guide l'utilisateur) */
+.groupe-etiquette {
+  flex-basis: 100%;
+  margin: 6px 0 0;
+  font-family: var(--fonte-titre);
+  font-size: 0.72rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--texte-faible);
+}
+.groupe-etiquette.favori { color: var(--dore); margin-top: 0; }
+.groupe-etiquette.fiable { color: var(--emeraude); }
+.groupe-etiquette.outsider { color: var(--turquoise); }
 .jeton button {
   width: 28px; height: 28px;
   border: 0; border-radius: 50%;

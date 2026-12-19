@@ -52,6 +52,17 @@ TM.Public = (() => {
     }
   }
 
+  /* Repères visuels du pronostic : n°1 = FAVORI (doré ★), n°2-4 =
+     FIABLES (émeraude), n°5-8 = OUTSIDERS (turquoise). Les positions
+     1 à 4 viennent du profil le plus solide (favori + profil combiné),
+     les 4 suivantes de la seconde vague — l'étiquette guide
+     l'utilisateur sans dévoiler la méthode. */
+  const GROUPES = [
+    { debut: 0, fin: 1, classe: "groupe-favori", etiquette: "★ Favori", clsEtiquette: "favori" },
+    { debut: 1, fin: 4, classe: "groupe-fiable", etiquette: "Fiables", clsEtiquette: "fiable" },
+    { debut: 4, fin: 8, classe: "groupe-outsider", etiquette: "Outsiders", clsEtiquette: "outsider" }
+  ];
+
   function afficherSelection(partants) {
     const liste = $("selection-liste");
     const vide = $("selection-vide");
@@ -69,10 +80,23 @@ TM.Public = (() => {
 
     const pronostic = TM.Pronostic.calculer(TM.Classement.trier(partants));
     const parNum = new Map(partants.map(p => [p.numero, p]));
-    for (const num of pronostic) {
+    pronostic.forEach((num, i) => {
+      const g = GROUPES.find(x => i >= x.debut && i < x.fin);
+      if (i === g.debut) {
+        const et = document.createElement("li");
+        et.className = "groupe-etiquette " + g.clsEtiquette;
+        et.textContent = g.etiquette;
+        liste.appendChild(et);
+      }
       const p = parNum.get(num);
       const li = document.createElement("li");
-      li.className = "jeton";
+      li.className = "jeton " + g.classe;
+      if (g.classe === "groupe-favori") {
+        const etoile = document.createElement("span");
+        etoile.className = "jeton-etoile";
+        etoile.textContent = "★";
+        li.appendChild(etoile);
+      }
       const numEl = document.createElement("span");
       numEl.className = "jeton-num";
       numEl.textContent = num;
@@ -81,7 +105,7 @@ TM.Public = (() => {
       nomEl.textContent = p ? p.nom : "—";
       li.append(numEl, nomEl);
       liste.appendChild(li);
-    }
+    });
     compteur.textContent = `${pronostic.length}/${TM.Pronostic.MAX_SELECTION}`;
     compteur.classList.toggle("plein", pronostic.length === TM.Pronostic.MAX_SELECTION);
     vide.hidden = pronostic.length > 0;
