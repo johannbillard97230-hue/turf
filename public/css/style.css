@@ -1217,6 +1217,30 @@ tr[data-rang="3"] .valeur-chiffre { text-shadow: 0 0 16px rgba(242, 194, 48, 0.4
 .arrivee-publique { margin-top: 18px; }
 .arrivee-publique h2 { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
 .arrivee-publique h2 .icon { color: var(--emeraude); width: 18px; height: 18px; }
+
+/* Volet rétractable de l'arrivée (repli automatique 5 s + bouton) */
+.btn-arrivee-toggle {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px;
+  background: var(--carte-2);
+  border: 1px solid var(--bordure-forte);
+  border-radius: 999px;
+  color: var(--texte-doux);
+  font-family: var(--fonte); font-size: 0.78rem; font-weight: 600;
+  cursor: pointer;
+  transition: border-color .2s ease, color .2s ease;
+}
+.btn-arrivee-toggle:hover { border-color: var(--emeraude); color: var(--emeraude); }
+.btn-arrivee-toggle .chevron { width: 14px; height: 14px; transition: transform .3s ease; }
+.btn-arrivee-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+
+.arrivee-corps {
+  overflow: hidden;
+  max-height: 900px; opacity: 1;
+  transition: max-height .45s ease, opacity .35s ease;
+}
+.arrivee-corps.replie { max-height: 0; opacity: 0; }
 @media (max-width: 880px) {
   .arrivee-publique .arrivee-liste { grid-template-columns: repeat(2, 1fr); }
 }

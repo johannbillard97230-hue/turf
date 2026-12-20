@@ -150,6 +150,42 @@ TM.Public = (() => {
     }
   }
 
+  /* Arrivée : volet rétractable. À chaque actualisation la carte
+     s'ouvre, puis se replie d'elle-même après 5 secondes. Le bouton
+     permet de la rouvrir ou de la refermer à tout moment — une action
+     manuelle annule le repli automatique en cours. */
+  const DELAI_REPLI_MS = 5000;
+  let minuterieRepli = null;
+  let arriveeOuverte = true;
+
+  function majVoletArrivee() {
+    const btn = $("btn-arrivee");
+    btn.setAttribute("aria-expanded", String(arriveeOuverte));
+    $("arrivee-corps").classList.toggle("replie", !arriveeOuverte);
+    btn.querySelector(".btn-arrivee-txt").textContent = arriveeOuverte ? "Réduire" : "Afficher";
+  }
+
+  function annulerRepli() {
+    if (minuterieRepli) { clearTimeout(minuterieRepli); minuterieRepli = null; }
+  }
+
+  function ouvrirArriveeAvecRepli() {
+    annulerRepli();
+    arriveeOuverte = true;
+    majVoletArrivee();
+    minuterieRepli = setTimeout(() => {
+      minuterieRepli = null;
+      arriveeOuverte = false;
+      majVoletArrivee();
+    }, DELAI_REPLI_MS);
+  }
+
+  function basculerArrivee() {
+    annulerRepli();
+    arriveeOuverte = !arriveeOuverte;
+    majVoletArrivee();
+  }
+
   /* Prochaine course : heure lue telle que publiée (sans conversion
      de fuseau), avec la date réelle de la course — repli sur le
      libellé du jour si la date est absente, jamais de date devinée. */
@@ -180,6 +216,7 @@ TM.Public = (() => {
       afficherSelection(partants);
       afficherArrivee(course);
       afficherProchaine(course);
+      ouvrirArriveeAvecRepli();
     } catch {
       $("selection-indispo").hidden = false;
       $("selection-vide").hidden = true;
@@ -193,6 +230,7 @@ TM.Public = (() => {
 
   function init() {
     $("btn-actualiser").addEventListener("click", actualiser);
+    $("btn-arrivee").addEventListener("click", basculerArrivee);
     actualiser(); // chargement immédiat à l'ouverture
   }
 
