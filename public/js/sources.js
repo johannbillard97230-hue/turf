@@ -887,12 +887,16 @@ TM.Sources = (() => {
       const bloc = m[4];
       const h = bloc.match(/(\d{2}:\d{2})<br/);
       const n = bloc.match(/<strong>([^<]+)<\/strong>/);
+      // Discipline : publiée juste après le nom — « PLAT - 2500m - … »,
+      // « TROT ATTELE - … », « HAIES - … », « STEEPLE CHASE - … ».
+      const d = bloc.match(/<\/strong><br\s*\/?>\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ' \-]*?)\s*-\s*[\d ]/);
       courses.push({
         url: m[1],
         dateIso: m[2],
         hippodrome: m[3],
         heure: h ? h[1] : null,
         nom: n ? n[1].trim() : null,
+        discipline: d ? d[1].trim() : null,
         quinte: bloc.includes("pl_quint")
       });
     }
@@ -1680,7 +1684,7 @@ TM.Sources = (() => {
       // Course analysée pas encore courue : c'est elle la prochaine.
       const dateTxt = dateRef ? dateTexteIso(dateRef) : null;
       if (dateRef || course.depart) {
-        course.prochaineCourse = { heure: course.depart || null, nom: course.nom || null, jour: null, dateTexte: dateTxt };
+        course.prochaineCourse = { heure: course.depart || null, nom: course.nom || null, jour: null, dateTexte: dateTxt, discipline: course.discipline || null };
       }
       if (statuts.arrivee.etat === "ok") {
         statuts.arrivee.detail += " — prochaine course : " + (dateTxt || "N/D") + " " + (course.depart || "N/D");
@@ -1703,7 +1707,7 @@ TM.Sources = (() => {
           .sort((a, b) => a.dateIso.localeCompare(b.dateIso));
         const pro = suivantes[0];
         if (!pro || !pro.heure) throw new Error("course support du prochain Quinté+ introuvable");
-        course.prochaineCourse = { heure: pro.heure, nom: pro.nom, jour: null, dateTexte: dateTexteIso(pro.dateIso) };
+        course.prochaineCourse = { heure: pro.heure, nom: pro.nom, jour: null, dateTexte: dateTexteIso(pro.dateIso), discipline: pro.discipline || null };
         statuts.arrivee.detail += " — prochaine course : " + dateTexteIso(pro.dateIso) + " " + pro.heure;
       } catch (e) {
         // L'arrivée reste affichée ; seule l'heure de la prochaine

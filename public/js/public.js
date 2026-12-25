@@ -186,12 +186,33 @@ TM.Public = (() => {
     majVoletArrivee();
   }
 
+  /* Discipline : libellé lisible déduit de la valeur publiée par la
+     source (« PLAT », « TROT ATTELE », « HAIES », « STEEPLE CHASE »…).
+     Une valeur non reconnue est affichée telle que publiée — jamais
+     inventée ; une absence s'affiche « N/D ». */
+  const LIBELLES_DISCIPLINE = [
+    [/steeple/i, "Steeple-chase"],
+    [/cross/i, "Cross-country"],
+    [/haie|hurdle|obstacle/i, "Haies"],
+    [/mont/i, "Trot monté"],
+    [/attel|trot/i, "Trot attelé"],
+    [/plat|flat/i, "Plat"]
+  ];
+  function libelleDiscipline(disc) {
+    if (!disc) return null;
+    const t = String(disc).trim();
+    if (!t) return null;
+    for (const [re, lib] of LIBELLES_DISCIPLINE) if (re.test(t)) return lib;
+    return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+  }
+
   /* Prochaine course : heure lue telle que publiée (sans conversion
      de fuseau), avec la date réelle de la course — repli sur le
      libellé du jour si la date est absente, jamais de date devinée. */
   function afficherProchaine(course) {
     const pro = course && course.prochaineCourse;
     $("prochaine-heure").textContent = pro && pro.heure ? pro.heure : "N/D";
+    $("prochaine-discipline").textContent = pro ? (libelleDiscipline(pro.discipline) || "N/D") : "N/D";
     const bits = [];
     if (pro && pro.dateTexte) bits.push(pro.dateTexte);
     else if (pro && pro.jour) bits.push(pro.jour.charAt(0).toUpperCase() + pro.jour.slice(1));
