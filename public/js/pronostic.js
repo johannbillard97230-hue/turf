@@ -37,7 +37,8 @@ TM.Pronostic = (() => {
                     TAUX DE RÉUSSITE + MUSIQUE (somme de rangs, voir
                     ci-dessous) — la musique est le nombre de places
                     dans les 5 premiers sur les 3 dernières sorties
-                    publiées ;
+                    publiées ; un cheval non placé (« 0 ») deux fois
+                    sur ces 3 sorties est EXCLU du bloc Fiables ;
        n°5 à n°8  : tous les chevaux encore non sélectionnés (aucun
                     filtre de cote), classés par le combiné citations
                     hautes + plus forte variation à la baisse depuis la
@@ -99,25 +100,42 @@ TM.Pronostic = (() => {
     return t ? t.pourcent : null;
   }
 
-  /* Musique des 3 dernières sorties : nombre de places dans les
-     5 premiers (0 à 3), lu sur les jetons publiés de la fiche —
+  /* Musique des 3 dernières sorties : jetons publiés de la fiche —
      les mêmes sorties que celles affichées dans le tableau
      (TM.Sources.sortiesFiche, déjà construites par le moteur).
-     Incident (D, T, A, R…) ou non placé : pas top-5. Fiche ou
-     musique absente : null — le cheval est relégué en queue de ce
-     critère, rien n'est fabriqué. */
-  function scoreMusique3(p) {
+     Renvoie les 3 libellés (« 4a », « 0p », « Da »…) ou null quand
+     la fiche/musique est absente — rien n'est fabriqué. */
+  function jetonsSorties3(p) {
     if (!p || !p.fiche) return null;
     const sorties = p.fiche.sortiesAffichees != null
       ? p.fiche.sortiesAffichees
       : (TM.Sources && TM.Sources.sortiesFiche ? TM.Sources.sortiesFiche(p.fiche).sorties : null);
     if (!sorties || !sorties.length) return null;
+    return sorties.slice(0, 3).map(s => (s && s.place != null) ? String(s.place) : "");
+  }
+
+  /* Score musique : nombre de places dans les 5 premiers (0 à 3).
+     Incident (D, T, A, R…) ou non placé : pas top-5. */
+  function scoreMusique3(p) {
+    const jetons = jetonsSorties3(p);
+    if (!jetons) return null;
     let top5 = 0;
-    for (const s of sorties.slice(0, 3)) {
-      const m = s && s.place != null ? String(s.place).match(/^(\d+)/) : null;
+    for (const j of jetons) {
+      const m = j.match(/^(\d+)/);
       if (m && parseInt(m[1], 10) >= 1 && parseInt(m[1], 10) <= 5) top5++;
     }
     return top5;
+  }
+
+  /* Exclusion des Fiables : un cheval non placé (« 0a », « 0p »…)
+     DEUX FOIS dans ses 3 dernières sorties ne peut pas figurer dans
+     le bloc n°2-4 — il reste candidat aux positions 5-8. Fiche ou
+     musique absente : pas d'exclusion (aucune donnée ne le prouve,
+     rien n'est présumé). */
+  function excluFiables(p) {
+    const jetons = jetonsSorties3(p);
+    if (!jetons) return false;
+    return jetons.filter(j => /^0/.test(j)).length >= 2;
   }
 
   /* Pronostic complet : liste ordonnée de dossards (position 1 =
@@ -139,12 +157,15 @@ TM.Pronostic = (() => {
     for (const num of favoris) prendre(num);
 
     // n°2 à n°4 (3 chevaux) : profil combiné valeur + citations +
-    // taux + musique des 3 dernières sorties (top-5).
+    // taux + musique des 3 dernières sorties (top-5), parmi les chevaux
+    // éligibles — un double non placé (« 0 » deux fois sur les 3
+    // sorties) exclut du bloc Fiables sans exclure des positions 5-8.
     // Sans favori déterminable (cotes non publiées), le bloc monte à 4
     // pour viser malgré tout un pronostic de 8.
     const nbBloc1 = Math.max(0, MAX_SELECTION - favoris.length - 4);
     if (nbBloc1 > 0) {
-      const combines = classementCombine(restants(), [
+      const eligibles = restants().filter(p => !excluFiables(p));
+      const combines = classementCombine(eligibles, [
         { lire: p => p.valeur, ordre: "desc" },
         { lire: p => p.citations, ordre: "desc" },
         { lire: tauxPourcent, ordre: "desc" },
@@ -168,5 +189,5 @@ TM.Pronostic = (() => {
     return pronostic;
   }
 
-  return { calculer, numerosFavoris, variationCote, rangsCritere, classementCombine, scoreMusique3, MAX_SELECTION };
+  return { calculer, numerosFavoris, variationCote, rangsCritere, classementCombine, scoreMusique3, excluFiables, MAX_SELECTION };
 })();
