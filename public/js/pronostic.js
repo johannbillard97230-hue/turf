@@ -34,7 +34,10 @@ TM.Pronostic = (() => {
        n°1        : le favori (plus faible cote actuelle — ex æquo par
                     dossard croissant) ;
        n°2 à n°4  : le meilleur profil combiné VALEUR + CITATIONS +
-                    TAUX DE RÉUSSITE (somme de rangs, voir ci-dessous) ;
+                    TAUX DE RÉUSSITE + MUSIQUE (somme de rangs, voir
+                    ci-dessous) — la musique est le nombre de places
+                    dans les 5 premiers sur les 3 dernières sorties
+                    publiées ;
        n°5 à n°8  : tous les chevaux encore non sélectionnés (aucun
                     filtre de cote), classés par le combiné citations
                     hautes + plus forte variation à la baisse depuis la
@@ -96,6 +99,27 @@ TM.Pronostic = (() => {
     return t ? t.pourcent : null;
   }
 
+  /* Musique des 3 dernières sorties : nombre de places dans les
+     5 premiers (0 à 3), lu sur les jetons publiés de la fiche —
+     les mêmes sorties que celles affichées dans le tableau
+     (TM.Sources.sortiesFiche, déjà construites par le moteur).
+     Incident (D, T, A, R…) ou non placé : pas top-5. Fiche ou
+     musique absente : null — le cheval est relégué en queue de ce
+     critère, rien n'est fabriqué. */
+  function scoreMusique3(p) {
+    if (!p || !p.fiche) return null;
+    const sorties = p.fiche.sortiesAffichees != null
+      ? p.fiche.sortiesAffichees
+      : (TM.Sources && TM.Sources.sortiesFiche ? TM.Sources.sortiesFiche(p.fiche).sorties : null);
+    if (!sorties || !sorties.length) return null;
+    let top5 = 0;
+    for (const s of sorties.slice(0, 3)) {
+      const m = s && s.place != null ? String(s.place).match(/^(\d+)/) : null;
+      if (m && parseInt(m[1], 10) >= 1 && parseInt(m[1], 10) <= 5) top5++;
+    }
+    return top5;
+  }
+
   /* Pronostic complet : liste ordonnée de dossards (position 1 =
      favori). Renvoie moins de 8 numéros seulement s'il y a moins de
      8 partants. */
@@ -114,7 +138,8 @@ TM.Pronostic = (() => {
     const favoris = [...numerosFavoris(partants)].sort((a, b) => a - b);
     for (const num of favoris) prendre(num);
 
-    // n°2 à n°4 (3 chevaux) : profil combiné valeur + citations + taux.
+    // n°2 à n°4 (3 chevaux) : profil combiné valeur + citations +
+    // taux + musique des 3 dernières sorties (top-5).
     // Sans favori déterminable (cotes non publiées), le bloc monte à 4
     // pour viser malgré tout un pronostic de 8.
     const nbBloc1 = Math.max(0, MAX_SELECTION - favoris.length - 4);
@@ -122,7 +147,8 @@ TM.Pronostic = (() => {
       const combines = classementCombine(restants(), [
         { lire: p => p.valeur, ordre: "desc" },
         { lire: p => p.citations, ordre: "desc" },
-        { lire: tauxPourcent, ordre: "desc" }
+        { lire: tauxPourcent, ordre: "desc" },
+        { lire: scoreMusique3, ordre: "desc" }
       ]);
       for (const p of combines.slice(0, nbBloc1)) prendre(p.numero);
     }
@@ -142,5 +168,5 @@ TM.Pronostic = (() => {
     return pronostic;
   }
 
-  return { calculer, numerosFavoris, variationCote, rangsCritere, classementCombine, MAX_SELECTION };
+  return { calculer, numerosFavoris, variationCote, rangsCritere, classementCombine, scoreMusique3, MAX_SELECTION };
 })();
